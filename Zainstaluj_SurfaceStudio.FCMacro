@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileNotice: Part of the Surface Studio addon.
+# Instalator lokalny Surface Studio (alternatywa dla menedżera dodatków): wybiera ZIP, sprawdza
+# ścieżki w archiwum, przenosi poprzednią wersję do SurfaceStudio-kopie i instaluje nową.
+# Działa przed instalacją dodatku, więc ma własne, krótkie teksty w kilku językach (rezerwa: angielski).
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtWidgets
+import datetime, os, shutil, tempfile, zipfile
+from pathlib import Path
+
+TEKSTY = {
+    'en': ('Choose the Surface Studio archive', 'Invalid add-on package.', 'Forbidden path in the ZIP archive.', 'Incomplete package: ',
+           'Installed in:', 'Restart FreeCAD.', 'Copy of the previous version: ', 'Surface Studio — installation error'),
+    'pl': ('Wybierz archiwum Surface Studio', 'Nieprawidłowy pakiet dodatku.', 'Niedozwolona ścieżka w archiwum ZIP.', 'Niekompletny pakiet: ',
+           'Zainstalowano w:', 'Uruchom ponownie FreeCAD.', 'Kopia poprzedniej wersji: ', 'Surface Studio — błąd instalacji'),
+    'de': ('Surface-Studio-Archiv auswählen', 'Ungültiges Add-on-Paket.', 'Unzulässiger Pfad im ZIP-Archiv.', 'Unvollständiges Paket: ',
+           'Installiert in:', 'Starten Sie FreeCAD neu.', 'Kopie der vorherigen Version: ', 'Surface Studio — Installationsfehler'),
+    'fr': ('Choisir l’archive Surface Studio', 'Paquet d’extension invalide.', 'Chemin interdit dans l’archive ZIP.', 'Paquet incomplet : ',
+           'Installé dans :', 'Redémarrez FreeCAD.', 'Copie de la version précédente : ', 'Surface Studio — erreur d’installation'),
+    'es': ('Elegir el archivo de Surface Studio', 'Paquete de complemento no válido.', 'Ruta no permitida en el archivo ZIP.', 'Paquete incompleto: ',
+           'Instalado en:', 'Reinicie FreeCAD.', 'Copia de la versión anterior: ', 'Surface Studio — error de instalación'),
+    'it': ('Scegli l’archivio di Surface Studio', 'Pacchetto non valido.', 'Percorso non consentito nell’archivio ZIP.', 'Pacchetto incompleto: ',
+           'Installato in:', 'Riavvia FreeCAD.', 'Copia della versione precedente: ', 'Surface Studio — errore di installazione'),
+}
+WYMAGANE = ('package.xml', 'LICENSE', 'freecad/SurfaceStudio/init_gui.py', 'freecad/SurfaceStudio/surface_panel.py',
+            'freecad/SurfaceStudio/silnik.py', 'freecad/SurfaceStudio/siatka.py', 'freecad/SurfaceStudio/obiekt.py',
+            'freecad/SurfaceStudio/jezyki.py', 'freecad/SurfaceStudio/komunikaty.py', 'freecad/SurfaceStudio/zadanie.py',
+            'freecad/SurfaceStudio/resources/translations/SurfaceStudio_pl.qm')
+
+
+def teksty():
+    try:
+        kod = str(Gui.getLocale())[:2].lower()
+    except Exception:
+        kod = 'en'
+    return TEKSTY.get(kod, TEKSTY['en'])
+
+
+def katalog_dodatku(nazwy, t):
+    """Folder w archiwum, w którym leży package.xml: „SurfaceStudio/” z paczki wydania albo np.
+    „SurfaceStudio-main/” z przycisku „Download ZIP” na GitHubie — po instalacji zawsze Mod/SurfaceStudio."""
+    for nazwa in nazwy:
+        if '..' in Path(nazwa).parts or Path(nazwa).is_absolute() or ':' in nazwa or '\\' in nazwa:
+            raise ValueError(t[2])
+    kandydaci = sorted({n[:-len('package.xml')] for n in nazwy if n.endswith('/package.xml') and n.count('/') == 1})
+    if not kandydaci:
+        raise ValueError(t[1])
+    return 'SurfaceStudio/' if 'SurfaceStudio/' in kandydaci else kandydaci[0]
+
+
+def zainstaluj(t):
+    plik, _ = QtWidgets.QFileDialog.getOpenFileName(None, t[0], '', 'ZIP (*.zip)')
+    if not plik:
+        return
+    baza = Path(App.getUserAppDataDir())
+    mod = baza / 'Mod'
+    mod.mkdir(parents=True, exist_ok=True)
+    cel = mod / 'SurfaceStudio'
+    kopia = None
+    with tempfile.TemporaryDirectory(prefix='surface_install_', dir=str(baza)) as tmp:
+        k = Path(tmp)
+        nowy = k / 'SurfaceStudio'
+        with zipfile.ZipFile(plik) as z:
+            gora = katalog_dodatku(z.namelist(), t)
+            wpisy = [i for i in z.infolist() if i.filename.startswith(gora)]
+            if not wpisy or sum(i.file_size for i in wpisy) > 40_000_000:
+                raise ValueError(t[1])
+            for i in wpisy:
+                n = Path(i.filename)
+                if '\\' in i.filename or n.is_absolute() or '..' in n.parts or ':' in i.filename:
+                    raise ValueError(t[2])
+                f = nowy / i.filename[len(gora):]
+                if i.is_dir():
+                    f.mkdir(parents=True, exist_ok=True)
+                else:
+                    f.parent.mkdir(parents=True, exist_ok=True)
+                    with z.open(i) as a, f.open('wb') as b:
+                        shutil.copyfileobj(a, b)
+        for wymagany in WYMAGANE:
+            if not (nowy / wymagany).is_file():
+                raise ValueError(t[3] + wymagany)
+        if cel.exists():
+            arch = baza / 'SurfaceStudio-kopie'
+            arch.mkdir(exist_ok=True)
+            kopia = arch / ('SurfaceStudio-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+            os.replace(cel, kopia)
+        try:
+            os.replace(nowy, cel)
+        except Exception:
+            if kopia:
+                os.replace(kopia, cel)
+            raise
+    QtWidgets.QMessageBox.information(None, 'Surface Studio', f'{t[4]}\n{cel}\n\n{t[5]}' + (f'\n{t[6]}{kopia}' if kopia else ''))
+
+
+_t = teksty()
+try:
+    zainstaluj(_t)
+except Exception as e:
+    QtWidgets.QMessageBox.critical(None, _t[7], str(e))

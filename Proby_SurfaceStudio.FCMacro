@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Surface Studio — automatyczne próby w prawdziwym FreeCAD (dokumenty tymczasowe, nic nie jest wysyłane).
+# Wynik: SurfaceStudio-proby.json w katalogu użytkownika FreeCAD oraz podsumowanie w Widoku raportu.
+from freecad.SurfaceStudio.narzedzia import proby_freecad
+proby_freecad.uruchom()

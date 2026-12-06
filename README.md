@@ -56,7 +56,7 @@ The original solid is preserved. The textured result is a mesh, not a new Part D
 
 **Current release: 1.0.0.** Developed and used with FreeCAD 26.3 on Windows. The package declares FreeCAD 1.0 or newer; other versions and platforms need further testing.
 
-1. Download `SurfaceStudio_1.0.0.zip` from the repository's [Releases](../../releases) page.
+1. Download the [source ZIP](https://github.com/SQ2KRR/SurfaceStudio/archive/refs/heads/main.zip) (or the installable ZIP from [Releases](https://github.com/SQ2KRR/SurfaceStudio/releases), when available). The installer macro accepts both archive layouts.
 2. In FreeCAD, enable **View → Panels → Python console**. On Windows run:
 
    ```python
@@ -64,7 +64,7 @@ The original solid is preserved. The textured result is a mesh, not a new Part D
    ```
 
    On other systems, `print(App.getUserAppDataDir())` shows the user data directory; open its `Mod` subfolder.
-3. Close FreeCAD. Move any older Surface Studio installation outside `Mod`, then extract the `SurfaceStudio` folder into `Mod` (the folder must contain `package.xml`).
+3. Close FreeCAD. Move any older Surface Studio installation outside `Mod`, then extract the add-on folder into `Mod` and name it `SurfaceStudio` (the folder must contain `package.xml`).
 4. Restart FreeCAD and select **Surface Studio**.
 
 No additional packages should be required for a normal FreeCAD installation. The standard installer macro is also included. Official Addon Manager indexing is planned, not currently claimed.
