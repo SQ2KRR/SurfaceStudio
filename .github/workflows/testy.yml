@@ -4,7 +4,9 @@
 name: testy
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
 jobs:
   testy:
     strategy:

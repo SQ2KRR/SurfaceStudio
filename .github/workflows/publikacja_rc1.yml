@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: MIT
+name: Surface Studio RC1 — publikacja
+on:
+  push:
+    branches: ['release/1.2.0-rc.1']
+    paths:
+      - 'wydania/SurfaceStudio_1.2.0-rc.1_MOD.zip'
+      - '.github/workflows/publikacja_rc1.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: surface-studio-1.2.0-rc1
+  cancel-in-progress: false
+jobs:
+  publikacja:
+    if: github.ref == 'refs/heads/release/1.2.0-rc.1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Weryfikuj ZIP i odtwórz źródła
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import zipfile, hashlib, shutil, tempfile, ast
+          root=Path.cwd()
+          plik=root/'wydania/SurfaceStudio_1.2.0-rc.1_MOD.zip'
+          assert hashlib.sha256(plik.read_bytes()).hexdigest()=='0b08c10669fd723aea3f1e09ac3e72ab65a60d667340e650c0b9a131ae6e097c'
+          with tempfile.TemporaryDirectory() as k:
+              with zipfile.ZipFile(plik) as z:
+                  assert z.testzip() is None
+                  for nazwa in z.namelist():
+                      p=PurePosixPath(nazwa)
+                      assert p.parts and p.parts[0]=='SurfaceStudio' and not p.is_absolute() and '..' not in p.parts
+                      assert not any(x in nazwa for x in ('\\',':'))
+                  z.extractall(k)
+              src=Path(k)/'SurfaceStudio'
+              cel=root/'freecad/SurfaceStudio'
+              shutil.rmtree(cel)
+              shutil.copytree(src/'freecad/SurfaceStudio',cel)
+              for p in src.iterdir():
+                  if p.is_file(): shutil.copyfile(p,root/p.name)
+              for p in cel.rglob('*.py'): ast.parse(p.read_text(encoding='utf-8'),filename=str(p))
+              for p in (src/'freecad/SurfaceStudio').rglob('*'):
+                  if p.is_file(): assert p.read_bytes()==(cel/p.relative_to(src/'freecad/SurfaceStudio')).read_bytes()
+          for n in ('README.md','README.pl.md'):
+              p=root/n
+              p.write_text(p.read_text(encoding='utf-8')+'\n\n[Download / Pobierz ZIP](wydania/SurfaceStudio_1.2.0-rc.1_MOD.zip?raw=true)\n',encoding='utf-8')
+          PY
+      - name: Odtwórz autorskie generatory atlasu W3
+        run: |
+          python narzedzia/atlas_w3/odtworz_w3.py narzedzia/atlas_w3/zrodla
+      - name: Próby celowane RC1
+        run: |
+          python -m pip install numpy==2.3.5
+          PYTHONPATH="$PWD/freecad/SurfaceStudio" python -P narzedzia/atlas_w3/zrodla/test_w3.py -v
+          python tests/test_rc1.py -v
+      - name: Zapisz pełny kod i opublikuj wydanie kandydujące
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- freecad/SurfaceStudio package.xml README.md README.pl.md LICENSE THIRD_PARTY_NOTICES.md RELEASE_NOTES.md narzedzia/atlas_w3
+          if ! git diff --cached --quiet; then
+            git commit -m "Surface Studio: odtwórz zweryfikowane źródła RC1 i atlas W3"
+            git push origin HEAD:refs/heads/release/1.2.0-rc.1
+          fi
+          if gh release view v1.2.0-rc.1 >/dev/null 2>&1; then
+            echo "Wydanie już istnieje; nie nadpisuję go automatycznie."
+            exit 0
+          fi
+          gh release create v1.2.0-rc.1 "wydania/SurfaceStudio_1.2.0-rc.1_MOD.zip" wydania/SHA256SUMS.txt --target "$(git rev-parse HEAD)" --prerelease --title "Surface Studio 1.2.0 RC1" --notes-file RELEASE_NOTES.md
