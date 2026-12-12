@@ -10,9 +10,9 @@ Każdy błąd puli (brak pamięci, zablokowane procesy potomne) → obliczenie w
 """
 import os
 
-try:
+if __package__:
     from . import maski
-except ImportError:
+else:
     import maski
 
 PROG = 40000   # punktów; poniżej liczymy w jednym procesie

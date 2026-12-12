@@ -19,6 +19,7 @@ import Mesh
 from . import wzory, moletowanie, drukowalnosc, silnik, pomoc, obiekt, zestawy
 from .zadanie import WERSJA, interpreter, przygotuj_sciane, parametry_do_zapisu, zapisz_wlasciwosci
 from .jezyki import translate, tr, tekst_bledu, tekst_procesu
+from .precision_ui import tlumacz, suwak_pola
 from .komunikaty import QT_TRANSLATE_NOOP
 from .obiekt import (ksztalt_globalny, jest_reliefem, podpis_sciany, wektor,
                      znajdz_relief, wpisy_reliefu, dopasuj_wpisy)
@@ -181,6 +182,7 @@ class WyborIkon(QtWidgets.QWidget):
 
     def _przycisk(self, tekst, ikona, rozmiar, i):
         b = QtWidgets.QToolButton()
+        b.setProperty('studio_role', 'opcja')   # przycisk wyboru z ramką (styl Kaliber), nie płaska ikona
         b.setText(tekst)
         b.setToolTip(tekst)
         b.setCheckable(True)
@@ -218,16 +220,90 @@ class WyborIkon(QtWidgets.QWidget):
         return len(self.kody)
 
 
-# Miniatura reprezentująca kategorię w pasku kategorii.
-IKONY_KATEGORII = {'Exact knurling': 'molet_rge', 'Classic': 'romby', '3D printing only': 'kolczuga', 'Custom': 'mapa'}
-WSZYSTKIE = '*'   # identyfikator „wszystkie kategorie” (nie zależy od języka)
+WSZYSTKIE = '*'   # identyfikator „wszystkie rodziny wzorów” (nie zależy od języka)
 
 
-def ikona_kategorii(nazwa):
-    if nazwa == WSZYSTKIE:
-        return IKONY / 'wszystkie.svg'
-    kod = IKONY_KATEGORII.get(nazwa, wzory.KATALOG[nazwa][0][0])
-    return KATALOG / 'miniatury' / (kod + '.png')
+def naglowek(formularz, tekst):
+    """Podtytuł grupy ustawień w formularzu."""
+    w = QtWidgets.QLabel(tekst)
+    w.setProperty('studio_role', 'section')
+    w.setWordWrap(True)
+    formularz.addRow(w)
+    return w
+
+
+def pokaz_wiersz(formularz, pole, widoczny):
+    """Pokazuje albo ukrywa cały wiersz formularza (także pole osadzone obok suwaka)."""
+    w = pole
+    while w is not None and formularz.getWidgetPosition(w)[0] < 0:
+        w = w.parentWidget()
+    if w is None:
+        return
+    for x in (w, getattr(pole, '_precision_suwak', None)):
+        if x is None:
+            continue
+        if hasattr(formularz, 'setRowVisible'):
+            formularz.setRowVisible(x, widoczny)
+            continue
+        x.setVisible(widoczny)   # Qt < 6.4
+        etykieta = formularz.labelForField(x)
+        if etykieta is not None:
+            etykieta.setVisible(widoczny)
+
+
+def zawin_pole_wyboru(w, szerokosc=220):
+    """QCheckBox nie zawija tekstu: długą etykietę dzielimy na wiersze, by wąski dok nie przewijał się w bok."""
+    tekst = w.text().replace('\n', ' ')
+    if w.fontMetrics().horizontalAdvance(tekst) <= szerokosc:
+        return
+    w.setAccessibleName(tekst)
+    wiersze, biezacy = [], ''
+    for slowo in tekst.split():
+        proba = (biezacy + ' ' + slowo).strip()
+        if biezacy and w.fontMetrics().horizontalAdvance(proba) > szerokosc:
+            wiersze.append(biezacy)
+            biezacy = slowo
+        else:
+            biezacy = proba
+    wiersze.append(biezacy)
+    w.setText('\n'.join(wiersze))
+
+
+def dopasuj_formularz(formularz):
+    """Wąski dok (~335 px): etykiety zawijane, pola bez minimalnej szerokości wynikającej z treści,
+    pełna nazwa wybranej pozycji listy w dymku i opisie dostępności."""
+    formularz.setRowWrapPolicy(QtWidgets.QFormLayout.RowWrapPolicy.WrapAllRows if formularz.property('surface_wszystkie_wiersze')
+                               else QtWidgets.QFormLayout.RowWrapPolicy.WrapLongRows)
+    formularz.setFieldGrowthPolicy(QtWidgets.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+    for i in range(formularz.rowCount()):
+        element = formularz.itemAt(i, QtWidgets.QFormLayout.ItemRole.LabelRole)
+        if element is not None and isinstance(element.widget(), QtWidgets.QLabel):
+            element.widget().setWordWrap(True)
+    rodzic = formularz.parentWidget()
+    if rodzic is None:
+        return
+    for w in rodzic.findChildren(QtWidgets.QComboBox):
+        if w.property('surface_dopasowana'):
+            continue
+        w.setProperty('surface_dopasowana', True)
+        w.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        w.setMinimumContentsLength(10)
+        w.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
+        w.setMinimumWidth(140)
+        w.view().setTextElideMode(QtCore.Qt.TextElideMode.ElideNone)
+
+        def opis_wyboru(tekst, widzet=w):
+            widzet.setAccessibleDescription(tekst)
+            dymek = widzet.property('surface_dymek') or ''
+            widzet.setToolTip((dymek + '\n\n' if dymek else '') + tekst)
+        opis_wyboru(w.currentText())
+        w.currentTextChanged.connect(opis_wyboru)
+    for w in rodzic.findChildren(QtWidgets.QAbstractSpinBox):
+        w.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
+        w.setMinimumWidth(92)
+    for w in rodzic.findChildren(QtWidgets.QLabel):
+        if w.pixmap() is None or w.pixmap().isNull():
+            w.setMinimumWidth(0)
 
 
 def wczytaj_obraz(nazwa, bok=128):
@@ -411,11 +487,17 @@ def wyroznij_glowny(przycisk):
     przycisk.setMinimumHeight(int(przycisk.fontMetrics().height() * 2.2))
 
 
-class Panel(QtWidgets.QDialog):
+class Panel(QtWidgets.QWidget):
+    """Treść doku Surface Studio: nagłówek Precision, tryby, biblioteka wzorów, parametry wybranego wzoru.
+
+    Panel jest zwykłym widżetem (dok go osadza); w testach działa też samodzielnie. Silniki,
+    procesy robocze i zapis w dokumencie są niezależne od układu kontrolek.
+    """
+    TRYB_SCIANY, TRYB_BRYLA, TRYB_STRUKTURY = 0, 1, 2
+
     def __init__(self):
-        super().__init__(Gui.getMainWindow())
-        self.setWindowTitle(translate('SurfaceStudio', 'Surface Studio {0} — knurling and face textures').format(WERSJA))
-        self.resize(900, 720)
+        super().__init__()
+        self.setWindowTitle('Surface Studio ' + WERSJA)
         self.proces = None
         self.tmp = None
         self.anulowano = self.przekroczono = False
@@ -424,6 +506,7 @@ class Panel(QtWidgets.QDialog):
         self.pre_ponow = False
         self.exe, self.args = interpreter()
         self.ostatni = None
+        self.ostatni_cel = None
         self.cel = None
         self.tryb_bryly = self.tryb_podgladu = False
         self.podglad_obiekt, self.ukryte_dla_podgladu = None, []
@@ -431,6 +514,7 @@ class Panel(QtWidgets.QDialog):
         self.wskazywanie = WskazywanieScian(self.odswiez_wybor)
         self.bufor = ''
         self.info = {}
+        self.strona_struktur_obj = None
         self.monitor = MonitorPetli(self)
         self.straznik = QtCore.QTimer(self)
         self.straznik.setSingleShot(True)
@@ -440,177 +524,151 @@ class Panel(QtWidgets.QDialog):
         self.odswiez_liste('')
         self.wybierz('molet_rge')
         self.domyslne = parametry_do_zapisu(self.ustawienia())
+        # Wspólny nagłówek i styl rodziny STUDIO — Precision 01 (ten sam kod co TechDraw Studio).
+        from .precision_ui import Precision, PreferencjeQt
+        self.precision = Precision(self, self.uklad, PreferencjeQt('Precision'), 'surface',
+                                   tlumacz('Faktury i reliefy do druku 3D', 'Textures and reliefs for 3D printing'),
+                                   self.start, self.status)
+        self.precision.motyw.currentIndexChanged.connect(self._po_motywie)
+        self.precision.gestosc.currentIndexChanged.connect(self._po_motywie)
+        self._po_motywie()
+        from .pomoc_kontekstowa import podlacz_panel
+        podlacz_panel(self)
+        self.setAcceptDrops(True)
 
     # ---------------------------------------------------------- budowa interfejsu
 
     def _buduj(self):
-        uklad = QtWidgets.QVBoxLayout(self)
-        kolumny = QtWidgets.QHBoxLayout()
-        uklad.addLayout(kolumny)
-        kolumny.addLayout(self._buduj_galerie(), 2)
-        prawa = QtWidgets.QVBoxLayout()
-        kolumny.addLayout(prawa, 2)
-        self.podglad = QtWidgets.QLabel(translate('SurfaceStudio', 'Height preview'))
-        self.podglad.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        self.podglad.setMinimumHeight(145)
-        prawa.addWidget(self.podglad)
-        self.pre_opis = QtWidgets.QLabel(translate('SurfaceStudio', '2D preview of the pattern.'))
-        self.pre_opis.setWordWrap(True)
-        prawa.addWidget(self.pre_opis)
-        # Sekcja ścian znika w trybie samodzielnej bryły — tam nie ma czego wskazywać.
-        self.sekcja_scian = QtWidgets.QWidget()
-        sciany = QtWidgets.QVBoxLayout(self.sekcja_scian)
-        sciany.setContentsMargins(0, 0, 0, 0)
-        sciany.addWidget(QtWidgets.QLabel(translate('SurfaceStudio', 'FACES')))
-        sciany.addLayout(self._buduj_operacje())
-        self.wybrane = QtWidgets.QLabel('')
-        self.wybrane.setWordWrap(True)
-        self.wybrane.setStyleSheet('font-weight: bold')
-        sciany.addWidget(self.wybrane)
-        prawa.addWidget(self.sekcja_scian)
-        przewijanie = QtWidgets.QScrollArea()
-        przewijanie.setWidgetResizable(True)
-        prawa.addWidget(przewijanie, 1)
-        zawartosc = QtWidgets.QWidget()
-        przewijanie.setWidget(zawartosc)
-        f = QtWidgets.QFormLayout(zawartosc)
-        # Długie wiersze schodzą pod etykietę zamiast wypychać pola poza widok (przewijanie w bok).
-        f.setRowWrapPolicy(QtWidgets.QFormLayout.RowWrapPolicy.WrapLongRows)
-        przewijanie.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.formularz = f
-        self._buduj_bryle(f)
-        self._buduj_ksztalt(f)
-        self._buduj_molet(f)
-        self._buduj_mieszanie(f)
-        self._buduj_obszary(f)
-        self._buduj_druk(f)
-        self.ostrzezenia = QtWidgets.QLabel('')
-        self.ostrzezenia.setWordWrap(True)
-        self.ostrzezenia.setStyleSheet('color: ' + kolor_ostrzezen(self))
-        uklad.addWidget(self.ostrzezenia)
-        self.status = QtWidgets.QLabel(translate('SurfaceStudio', 'Ready. The result will be a separate mesh object.'))
-        self.status.setWordWrap(True)
-        uklad.addWidget(self.status)
-        self.postep = QtWidgets.QProgressBar()
-        self.postep.hide()
-        uklad.addWidget(self.postep)
-        uklad.addLayout(self._buduj_przyciski())
+        zewn = QtWidgets.QVBoxLayout(self)
+        zewn.setContentsMargins(0, 0, 0, 0)
+        zewn.setSpacing(0)
+        self.przewijanie = QtWidgets.QScrollArea()
+        self.przewijanie.setWidgetResizable(True)
+        self.przewijanie.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        self.przewijanie.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        tresc = QtWidgets.QWidget()
+        tresc.setObjectName('SurfaceStudioTresc')
+        self.uklad = QtWidgets.QVBoxLayout(tresc)
+        self.przewijanie.setWidget(tresc)
+        zewn.addWidget(self.przewijanie, 1)
+        self.tryby = QtWidgets.QTabBar()
+        self.tryby.setExpanding(True)
+        self.tryby.setDrawBase(False)
+        for pl, en in (('Na ścianach', 'On faces'), ('Nowa bryła', 'New solid'), ('Struktury 3MF', '3MF structures')):
+            self.tryby.addTab(tlumacz(pl, en))
+        self.uklad.addWidget(self.tryby)
+        self.strona_relief = QtWidgets.QWidget()
+        r = QtWidgets.QVBoxLayout(self.strona_relief)
+        r.setContentsMargins(0, 0, 0, 0)
+        for budowa in (self._buduj_galerie, self._buduj_parametry, self._buduj_sciany, self._buduj_bryle, self._buduj_wiecej):
+            r.addWidget(budowa())
+        self.uklad.addWidget(self.strona_relief)
+        self.strona_struktur = QtWidgets.QWidget()
+        self.uklad_struktur = QtWidgets.QVBoxLayout(self.strona_struktur)
+        self.uklad_struktur.setContentsMargins(0, 0, 0, 0)
+        self.strona_struktur.hide()
+        self.uklad.addWidget(self.strona_struktur)
+        self.uklad.addStretch(1)
+        self.dol = QtWidgets.QWidget()
+        self.dol.setObjectName('SurfaceStudioDol')
+        zewn.addWidget(self.dol)
+        self._buduj_dol()
         self._polacz_sygnaly()
         self.odswiez_wybor()
         self.krotkie_podpowiedzi = {}
         self.podpowiedzi.toggled.connect(self.ustaw_podpowiedzi)
         self.podpowiedzi.setChecked(ustawienie('podpowiedzi', True))
+        self.tryby.currentChanged.connect(self.zmien_tryb_panelu)
+        for formularz in self.findChildren(QtWidgets.QFormLayout):
+            dopasuj_formularz(formularz)
+        for pole in self.findChildren(QtWidgets.QCheckBox):
+            zawin_pole_wyboru(pole)
+
+    @staticmethod
+    def _grupa(tytul, uklad=None):
+        g = QtWidgets.QGroupBox(tytul)
+        u = uklad if uklad is not None else QtWidgets.QVBoxLayout()
+        g.setLayout(u)
+        return g, u
 
     def _buduj_galerie(self):
-        lewa = QtWidgets.QVBoxLayout()
-        lewa.addWidget(QtWidgets.QLabel(translate('SurfaceStudio', 'PATTERN LIBRARY')))
-        self.kategoria = WyborIkon([(WSZYSTKIE, translate('SurfaceStudio', 'All'), ikona_kategorii(WSZYSTKIE))]
-                                  + [(k, tr(k), ikona_kategorii(k)) for k in wzory.KATALOG], 4, 34)
-        lewa.addWidget(self.kategoria)
+        g, v = self._grupa(tlumacz('Biblioteka wzorów', 'Pattern library'))
+        self.grupa_biblioteki = g
+        self.kategoria = QtWidgets.QComboBox()
+        self.kategoria.addItem(tlumacz('Wszystkie wzory ({0})', 'All patterns ({0})').format(len(wzory.WZORY)), WSZYSTKIE)
+        for k, pozycje in wzory.KATALOG.items():
+            self.kategoria.addItem(f'{tr(k)} ({len(pozycje)})', k)
+        self.kategoria.setAccessibleName(tlumacz('Rodzina wzorów', 'Pattern family'))
+        v.addWidget(self.kategoria)
         self.szukaj = QtWidgets.QLineEdit()
         self.szukaj.setPlaceholderText(translate('SurfaceStudio', 'Search patterns…'))
-        lewa.addWidget(self.szukaj)
+        self.szukaj.setClearButtonEnabled(True)
+        v.addWidget(self.szukaj)
         self.lista = QtWidgets.QListWidget()
         self.lista.setViewMode(QtWidgets.QListView.ViewMode.IconMode)
         self.lista.setResizeMode(QtWidgets.QListView.ResizeMode.Adjust)
         self.lista.setMovement(QtWidgets.QListView.Movement.Static)
-        self.lista.setIconSize(QtCore.QSize(76, 76))
-        self.lista.setGridSize(QtCore.QSize(124, 110))
+        self.lista.setIconSize(QtCore.QSize(56, 56))
+        self.lista.setGridSize(QtCore.QSize(84, 100))
         self.lista.setWordWrap(True)
-        lewa.addWidget(self.lista, 1)
-        return lewa
+        self.lista.setTextElideMode(QtCore.Qt.TextElideMode.ElideRight)
+        self.lista.setFixedHeight(100 * 2 + 40)   # dwa pełne rzędy i zapowiedź trzeciego
+        self.lista.setAccessibleName(tlumacz('Galeria wzorów', 'Pattern gallery'))
+        v.addWidget(self.lista)
+        karta = QtWidgets.QHBoxLayout()
+        self.podglad = QtWidgets.QLabel()
+        self.podglad.setFixedSize(92, 92)
+        self.podglad.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        self.podglad.setAccessibleName(tlumacz('Podgląd 2D', '2D preview'))
+        karta.addWidget(self.podglad, 0, QtCore.Qt.AlignmentFlag.AlignTop)
+        opis = QtWidgets.QVBoxLayout()
+        self.nazwa_wzoru = QtWidgets.QLabel()
+        self.nazwa_wzoru.setWordWrap(True)
+        self.nazwa_wzoru.setProperty('studio_role', 'section')
+        self.opis_krotki = QtWidgets.QLabel()
+        self.opis_krotki.setWordWrap(True)
+        self.opis_krotki.setProperty('studio_role', 'muted')
+        self.pre_opis = QtWidgets.QLabel(translate('SurfaceStudio', '2D preview of the pattern.'))
+        self.pre_opis.setWordWrap(True)
+        self.pre_opis.setProperty('studio_role', 'muted')
+        for w in (self.nazwa_wzoru, self.opis_krotki, self.pre_opis):
+            opis.addWidget(w)
+        opis.addStretch(1)
+        karta.addLayout(opis, 1)
+        v.addLayout(karta)
+        return g
 
-    def _pole_mm(self, f, kod, opis, minimum, maksimum, wartosc, sufiks=' mm', krok=.1, miejsca=2):
+    def _pole_mm(self, f, kod, opis, minimum, maksimum, wartosc, sufiks=' mm', krok=.1, miejsca=2, suwak=None):
+        """Pole liczbowe w wierszu formularza; suwak (lin/log) obok pola, jak w TechDraw Studio."""
         pole = QtWidgets.QDoubleSpinBox()
         pole.setDecimals(miejsca)
         pole.setRange(minimum, maksimum)
         pole.setValue(wartosc)
         pole.setSuffix(sufiks)
         pole.setSingleStep(krok)
+        pole.setAccessibleName(opis)
         f.addRow(opis, pole)
+        if suwak:
+            suwak_pola(f, pole, opis)   # wspólny suwak rodziny STUDIO: wiersz pod polem, pole jest źródłem wartości
         return pole
 
-    def _buduj_bryle(self, f):
-        """Wymiary samodzielnej bryły (pokrętło, tuleja, płytka, stożek, kula) — tylko w trybie bryły."""
-        self.sekcja_bryly = QtWidgets.QWidget()
-        g = QtWidgets.QFormLayout(self.sekcja_bryly)
-        g.setRowWrapPolicy(QtWidgets.QFormLayout.RowWrapPolicy.WrapLongRows)
-        g.setContentsMargins(0, 0, 0, 0)
-        naglowek = QtWidgets.QLabel(translate('SurfaceStudio', '<b>Standalone textured solid</b>'))
-        g.addRow(naglowek)
-        self.ksztalt = WyborIkon([(kod, tr(opis), IKONY / f'ksztalt_{ikona}.svg') for kod, opis, ikona in KSZTALTY_BRYL], 3, 26)
-        g.addRow(self.ksztalt)
-        self.wymiary = {}
-        for kod, opis, mi, ma, w in WYMIARY_BRYL:
-            self.wymiary[kod] = self._pole_mm(g, kod, tr(opis), mi, ma, w)
-        f.addRow(self.sekcja_bryly)
-        self.ksztalt.currentIndexChanged.connect(self.odswiez_wymiary)
-        self.sekcja_bryly.hide()
-
-    def odswiez_wymiary(self, *_):
-        """Pokazuje tylko wymiary, które dany kształt naprawdę używa."""
-        uzywane = WYMIARY_KSZTALTOW[self.ksztalt.currentData()]
-        uklad = self.sekcja_bryly.layout()
-        for kod, pole in self.wymiary.items():
-            uklad.setRowVisible(pole, kod in uzywane)
-
-    def ustaw_tryb(self, bryla):
-        """Tryb ścian (domyślny) albo samodzielnej bryły; przełącza widoczne sekcje panelu."""
-        self.tryb_bryly = bryla
-        self.sekcja_bryly.setVisible(bryla)
-        self.sekcja_scian.setVisible(not bryla)
-        self.dolaczaj.setVisible(not bryla)
-        self.setWindowTitle((translate('SurfaceStudio', 'Surface Studio {0} — textured solid') if bryla else
-                             translate('SurfaceStudio', 'Surface Studio {0} — knurling and face textures')).format(WERSJA))
-        self.start.setText(translate('SurfaceStudio', 'Create solid') if bryla else translate('SurfaceStudio', 'Apply pattern to selected faces'))
-        if bryla:
-            self.wskazuj.setChecked(False)
-            self.odswiez_wymiary()
-
-    def tryb_bryla(self):
-        self.ustaw_tryb(True)
-
-    def tryb_scian(self):
-        self.ustaw_tryb(False)
-        self.wskazuj.setChecked(True)
-
-    def _buduj_ksztalt(self, f):
-        self.dolaczaj = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Add faces to the relief of this solid'))
-        self.dolaczaj.setChecked(True)
-        f.addRow(self.dolaczaj)
+    def _buduj_parametry(self):
+        g, f = self._grupa(tlumacz('Parametry wzoru', 'Pattern settings'), QtWidgets.QFormLayout())
+        self.grupa_parametrow = g
+        self.formularz = f
         self.kierunek = WyborIkon([('wypukly', translate('SurfaceStudio', 'Raised'), IKONY / 'kierunek_wypukly.svg'),
-                                   ('wklesly', translate('SurfaceStudio', 'Inward'), IKONY / 'kierunek_wklesly.svg')], 2, 22, obok=True)
+                                   ('wklesly', translate('SurfaceStudio', 'Inward'), IKONY / 'kierunek_wklesly.svg')], 2, 20, obok=True)
+        for b in self.kierunek.grupa.buttons():
+            b.setMinimumWidth(b.sizeHint().width())   # pełna nazwa; wąski dok przenosi przyciski pod etykietę
         f.addRow(translate('SurfaceStudio', 'Relief'), self.kierunek)
         self.pola = {}
-        for kod, opis, mi, ma, w in [('podzialka', translate('SurfaceStudio', 'Pitch'), .2, 30, 1),
-                                     ('amplituda', translate('SurfaceStudio', 'Relief height / tooth depth'), .01, 10, .5),
-                                     ('margines', translate('SurfaceStudio', 'Edge fade / run-out'), 0, 149, .5),
-                                     ('krok', translate('SurfaceStudio', 'Maximum mesh step'), .05, 2, .25), ('dopuszczalne_wglebienie', translate('SurfaceStudio', 'Allowed depth¹'), 0, 10, 0)]:
-            self.pola[kod] = self._pole_mm(f, kod, opis, mi, ma, w)
-        self.uwaga = QtWidgets.QLabel(translate('SurfaceStudio', '¹ The wall thickness is unknown — a depth greater than this value is rejected.'))
-        self.uwaga.setWordWrap(True)
-        f.addRow(self.uwaga)
-        self.skos = self._pole_mm(f, 'skos', translate('SurfaceStudio', 'Additional skew'), -60, 60, 0, '°', 1, 1)
-        self.pochylenie = self._pole_mm(f, 'pochylenie', translate('SurfaceStudio', 'Lean (undercut)²'), -60, 60, 0, '°', 5, 1)
-        opis = QtWidgets.QLabel(translate('SurfaceStudio', '² Tangential shift proportional to height: leaning teeth, also with an undercut — geometry possible only with 3D printing. No self-intersections by design.'))
-        opis.setWordWrap(True)
-        f.addRow(opis)
-        self.ziarno = QtWidgets.QSpinBox()
-        self.ziarno.setRange(0, 999999)
-        self.ziarno.setValue(42)
-        f.addRow(translate('SurfaceStudio', 'Random seed'), self.ziarno)
-        self.strefy = {}
-        for kod, opis, mi, ma, w in [('strefa_od', translate('SurfaceStudio', 'Band start'), 0, 99, 0), ('strefa_do', translate('SurfaceStudio', 'Band end'), 1, 100, 100), ('strefa_pas', translate('SurfaceStudio', 'Band fade'), 1, 50, 5)]:
-            self.strefy[kod] = self._pole_mm(f, kod, opis, mi, ma, w, ' %', 1, 1)
-        opis_strefy = QtWidgets.QLabel(translate('SurfaceStudio', 'Band along the face (for a cylindrical face — along the axis).'))
-        opis_strefy.setWordWrap(True)
-        f.addRow(opis_strefy)
-
-    def _buduj_molet(self, f):
-        naglowek = QtWidgets.QLabel(translate('SurfaceStudio', '<b>Knurl tooth parameters</b>'))
-        naglowek.setWordWrap(True)
-        f.addRow(naglowek)
-        self.kat_zeba = self._pole_mm(f, 'kat_zeba', translate('SurfaceStudio', 'Tooth angle'), 30, 150, 90, '°', 5, 1)
+        self.pola['podzialka'] = self._pole_mm(f, 'podzialka', translate('SurfaceStudio', 'Pitch'), .2, 30, 1, suwak='log')
+        self.pola['amplituda'] = self._pole_mm(f, 'amplituda', tlumacz('Wysokość', 'Height'), .01, 10, .5, suwak='log')
+        self.pola['dopuszczalne_wglebienie'] = self._pole_mm(f, 'dopuszczalne_wglebienie', tlumacz('Dopuszczalna głębokość', 'Allowed depth'), 0, 10, 0)
+        self.skos = self._pole_mm(f, 'skos', tlumacz('Obrót wzoru', 'Pattern rotation'), -60, 60, 0, '°', 1, 1, suwak='lin')
+        self.pola['margines'] = self._pole_mm(f, 'margines', translate('SurfaceStudio', 'Edge fade / run-out'), 0, 149, .5)
+        # Molet dokładny — tylko dla wzorów z rodziny „Moletowanie dokładne”.
+        self.kat_zeba = self._pole_mm(f, 'kat_zeba', translate('SurfaceStudio', 'Tooth angle'), 30, 150, 90, '°', 5, 1, suwak='lin')
         self.kat_pochylenia = self._pole_mm(f, 'kat_pochylenia', translate('SurfaceStudio', 'Groove helix angle'), 1, 60, 30, '°', 5, 1)
         self.asymetria = QtWidgets.QSpinBox()
         self.asymetria.setRange(ASYMETRIA_DOMYSLNA, 95)
@@ -618,28 +676,27 @@ class Panel(QtWidgets.QDialog):
         self.asymetria.setValue(ASYMETRIA_DOMYSLNA)
         self.asymetria.setSuffix(' %')
         f.addRow(translate('SurfaceStudio', 'Tooth asymmetry'), self.asymetria)
+        self.molet_dokladny = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Exact knurl on flat and cylindrical faces'))
+        self.molet_dokladny.setChecked(True)
+        f.addRow(self.molet_dokladny)
         self.info_molet = QtWidgets.QLabel('')
         self.info_molet.setWordWrap(True)
+        self.info_molet.setProperty('studio_role', 'muted')
         f.addRow(self.info_molet)
-
-    def _buduj_mieszanie(self, f):
-        self.drugi = QtWidgets.QComboBox()
-        self.drugi.addItem(translate('SurfaceStudio', 'None'), '')
-        for grupa in wzory.KATALOG.values():
-            for k, opis in grupa:
-                self.drugi.addItem(QtGui.QIcon(str(KATALOG / 'miniatury' / (k + '.png'))), tr(opis), k)
-        f.addRow(translate('SurfaceStudio', 'Second pattern'), self.drugi)
-        self.mieszanie = QtWidgets.QSpinBox()
-        self.mieszanie.setRange(0, 100)
-        self.mieszanie.setValue(50)
-        self.mieszanie.setSuffix(' %')
-        f.addRow(translate('SurfaceStudio', 'Share of the second'), self.mieszanie)
-        self.gradient = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Smooth transition along the length'))
-        f.addRow(self.gradient)
-        self.rownanie = QtWidgets.QLineEdit('0.5+0.5*sin(tau*u)*cos(tau*v)')
-        f.addRow(translate('SurfaceStudio', 'Equation (u, v)'), self.rownanie)
-        self.mapa_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Load a PNG / JPG / SVG image…'))
-        f.addRow(translate('SurfaceStudio', 'Texture from image'), self.mapa_przycisk)
+        self.ziarno = QtWidgets.QSpinBox()
+        self.ziarno.setRange(0, 999999)
+        self.ziarno.setValue(42)
+        f.addRow(translate('SurfaceStudio', 'Random seed'), self.ziarno)
+        # Obraz jako źródło wzoru: kafel powtarzany albo jeden obraz na całej ścianie.
+        self.mapa_przycisk = QtWidgets.QPushButton(tlumacz('Wybierz obraz…', 'Choose image…'))
+        f.addRow(tlumacz('Obraz', 'Image'), self.mapa_przycisk)
+        self.obraz_wypelnienie = self._pole_mm(f, 'obraz_wypelnienie', tlumacz('Wypełnienie ściany', 'Face fill'), 5, 100, 90, ' %', 5, 0)
+        self.obraz_obrot = QtWidgets.QComboBox()
+        for kat in (0, 90, 180, 270):
+            self.obraz_obrot.addItem(f'{kat}°', kat)
+        f.addRow(tlumacz('Obrót obrazu', 'Image rotation'), self.obraz_obrot)
+        self.obraz_lustro = QtWidgets.QCheckBox(tlumacz('Odbicie lustrzane', 'Mirror image'))
+        f.addRow(self.obraz_lustro)
         self.mapa_odwroc = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Invert (light = recessed)'))
         f.addRow(self.mapa_odwroc)
         self.mapa_kontrast = self._pole_mm(f, 'mapa_kontrast', translate('SurfaceStudio', 'Image brightness curve'), .3, 3, 1, '', .1, 2)
@@ -651,13 +708,94 @@ class Panel(QtWidgets.QDialog):
         self.mapa_odwroc.toggled.connect(self.przelicz_mape)
         self.mapa_kontrast.valueChanged.connect(self.przelicz_mape)
         self.mapa_wygladzanie.valueChanged.connect(self.przelicz_mape)
+        self.rownanie = QtWidgets.QLineEdit('0.5+0.5*sin(tau*u)*cos(tau*v)')
+        f.addRow(translate('SurfaceStudio', 'Equation (u, v)'), self.rownanie)
+        return g
 
-    def _buduj_obszary(self, f):
-        """Molet dokładny, gładki pas przy otworach, strefy z własnymi wzorami, maski."""
-        f.addRow(QtWidgets.QLabel(translate('SurfaceStudio', '<b>Pattern areas</b>')))
-        self.molet_dokladny = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Exact knurl on flat and cylindrical faces'))
-        self.molet_dokladny.setChecked(True)
-        f.addRow(self.molet_dokladny)
+    def _buduj_sciany(self):
+        g, v = self._grupa(tlumacz('Ściany', 'Faces'))
+        self.sekcja_scian = g
+        siatka = QtWidgets.QGridLayout()
+        self.wskazuj = QtWidgets.QPushButton(translate('SurfaceStudio', 'Pick faces'))
+        self.wskazuj.setCheckable(True)
+        self.wskazuj.setToolTip(translate('SurfaceStudio', 'Click faces in the 3D view (Ctrl — more faces). Also works on the relief.'))
+        self.wskazuj.toggled.connect(self.przelacz_wskazywanie)
+        self.wyczysc_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Clear selection'))
+        self.wyczysc_przycisk.setToolTip(translate('SurfaceStudio', 'Deselect all selected faces'))
+        self.wyczysc_przycisk.clicked.connect(lambda: self.wskazywanie.wyczysc())
+        siatka.addWidget(self.wskazuj, 0, 0)
+        siatka.addWidget(self.wyczysc_przycisk, 0, 1)
+        v.addLayout(siatka)
+        self.wybrane = QtWidgets.QLabel('')
+        self.wybrane.setWordWrap(True)
+        v.addWidget(self.wybrane)
+        self.dolaczaj = QtWidgets.QCheckBox(tlumacz('Zachowaj wcześniejsze ściany reliefu', 'Keep earlier relief faces'))
+        self.dolaczaj.setChecked(True)
+        v.addWidget(self.dolaczaj)
+        dostep = QtWidgets.QPushButton(tlumacz('Udostępnij ściany bryły', 'Enable solid face selection'))
+        dostep.clicked.connect(self.udostepnij_sciany)
+        v.addWidget(dostep)
+        siatka = QtWidgets.QGridLayout()
+        self.wczytaj_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Load settings'))
+        self.wczytaj_przycisk.setToolTip(translate('SurfaceStudio', 'Show the pattern and parameters of the selected textured face to change them'))
+        self.wczytaj_przycisk.clicked.connect(self.wczytaj_z_obiektu)
+        self.usun_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Remove relief'))
+        self.usun_przycisk.setToolTip(translate('SurfaceStudio', 'Remove the relief from the selected faces (Ctrl+Z undoes)'))
+        self.usun_przycisk.clicked.connect(self.usun_sciany)
+        self.eksport_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Export STL/3MF'))
+        self.eksport_przycisk.setToolTip(translate('SurfaceStudio', 'Save the relief to a file for printing'))
+        self.eksport_przycisk.clicked.connect(self.eksportuj_zaznaczony)
+        siatka.addWidget(self.wczytaj_przycisk, 0, 0)
+        siatka.addWidget(self.usun_przycisk, 0, 1)
+        siatka.addWidget(self.eksport_przycisk, 1, 0, 1, 2)
+        v.addLayout(siatka)
+        return g
+
+    def _buduj_bryle(self):
+        """Kształt i wymiary samodzielnej bryły — tylko w trybie „Nowa bryła”."""
+        g, f = self._grupa(tlumacz('Kształt i wymiary bryły', 'Solid shape and size'), QtWidgets.QFormLayout())
+        self.sekcja_bryly = g
+        self.ksztalt = WyborIkon([(kod, tr(opis), IKONY / f'ksztalt_{ikona}.svg') for kod, opis, ikona in KSZTALTY_BRYL], 3, 24)
+        f.addRow(self.ksztalt)
+        self.wymiary = {}
+        for kod, opis, mi, ma, w in WYMIARY_BRYL:
+            self.wymiary[kod] = self._pole_mm(f, kod, tr(opis), mi, ma, w)
+        self.ksztalt.currentIndexChanged.connect(self.odswiez_wymiary)
+        g.hide()
+        return g
+
+    def _buduj_wiecej(self):
+        """Rzadziej używane ustawienia: wszystkie dostępne, zwinięte w jednej grupie (stan zapamiętany)."""
+        g, v = self._grupa(tlumacz('Więcej ustawień', 'More settings'))
+        self.grupa_wiecej = g
+        g.setCheckable(True)
+        tresc = QtWidgets.QWidget()
+        v.addWidget(tresc)
+        f = QtWidgets.QFormLayout(tresc)
+        f.setContentsMargins(0, 0, 0, 0)
+        f.setProperty('surface_wszystkie_wiersze', True)   # etykiety nad polami: wiele długich nazw
+        self.formularz_wiecej = f
+        naglowek(f, tlumacz('Łączenie wzorów', 'Pattern blending'))
+        self.drugi = QtWidgets.QComboBox()
+        self.drugi.addItem(translate('SurfaceStudio', 'None'), '')
+        for grupa in wzory.KATALOG.values():
+            for k, opis in grupa:
+                self.drugi.addItem(QtGui.QIcon(str(KATALOG / 'miniatury' / (k + '.png'))), tr(opis), k)
+        f.addRow(translate('SurfaceStudio', 'Second pattern'), self.drugi)
+        self.mieszanie = QtWidgets.QSpinBox()
+        self.mieszanie.setRange(0, 100)
+        self.mieszanie.setValue(50)
+        self.mieszanie.setSuffix(' %')
+        f.addRow(translate('SurfaceStudio', 'Share of the second'), self.mieszanie)
+        suwak_pola(f, self.mieszanie, translate('SurfaceStudio', 'Share of the second'))
+        self.gradient = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Smooth transition along the length'))
+        f.addRow(self.gradient)
+        naglowek(f, tlumacz('Zakres na ścianie', 'Extent on the face'))
+        self.strefy = {}
+        for kod, opis, mi, ma, w in [('strefa_od', translate('SurfaceStudio', 'Band start'), 0, 99, 0),
+                                     ('strefa_do', translate('SurfaceStudio', 'Band end'), 1, 100, 100),
+                                     ('strefa_pas', translate('SurfaceStudio', 'Band fade'), 1, 50, 5)]:
+            self.strefy[kod] = self._pole_mm(f, kod, opis, mi, ma, w, ' %', 1, 1)
         self.pola['margines_otworow'] = self._pole_mm(f, 'margines_otworow', translate('SurfaceStudio', 'Smooth band around holes'), 0, 100, 0)
         self.strefy_tabela = QtWidgets.QTableWidget(0, 6)
         self.strefy_tabela.setHorizontalHeaderLabels([translate('SurfaceStudio', 'U from %'), translate('SurfaceStudio', 'U to %'),
@@ -665,29 +803,258 @@ class Panel(QtWidgets.QDialog):
                                                     translate('SurfaceStudio', 'Pattern'), translate('SurfaceStudio', 'Height')])
         self.strefy_tabela.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
         self.strefy_tabela.setMinimumHeight(90)
+        f.addRow(translate('SurfaceStudio', 'Zones on the face'), QtWidgets.QWidget())
         f.addRow(self.strefy_tabela)
-        przyciski = QtWidgets.QHBoxLayout()
-        for tekst, akcja in ((translate('SurfaceStudio', 'Add zone'), lambda: self.dodaj_strefe()), (translate('SurfaceStudio', 'Remove zone'), self.usun_strefe)):
-            b = QtWidgets.QPushButton(tekst)
-            b.clicked.connect(akcja)
-            przyciski.addWidget(b)
-        f.addRow(translate('SurfaceStudio', 'Zones on the face'), przyciski)
         rzad = QtWidgets.QHBoxLayout()
+        self.dodaj_strefe_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Add zone'))
+        self.dodaj_strefe_przycisk.clicked.connect(lambda: self.dodaj_strefe())
+        self.usun_strefe_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Remove zone'))
+        self.usun_strefe_przycisk.clicked.connect(self.usun_strefe)
+        rzad.addWidget(self.dodaj_strefe_przycisk)
+        rzad.addWidget(self.usun_strefe_przycisk)
+        f.addRow(rzad)
+        rzad = QtWidgets.QGridLayout()
         self.maska_obraz_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'From image…'))
         self.maska_szkic_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'From sketch'))
         self.maska_usun_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Remove mask'))
-        for b, akcja in ((self.maska_obraz_przycisk, lambda: self.wczytaj_maske_obrazu()),
-                         (self.maska_szkic_przycisk, lambda: self.maska_ze_szkicu()), (self.maska_usun_przycisk, self.usun_maske)):
+        for i, (b, akcja) in enumerate(((self.maska_obraz_przycisk, lambda: self.wczytaj_maske_obrazu()),
+                                        (self.maska_szkic_przycisk, lambda: self.maska_ze_szkicu()), (self.maska_usun_przycisk, self.usun_maske))):
             b.clicked.connect(akcja)
-            rzad.addWidget(b)
-        f.addRow(translate('SurfaceStudio', 'Pattern mask'), rzad)
+            rzad.addWidget(b, i // 2, i % 2)
+        f.addRow(translate('SurfaceStudio', 'Pattern mask'), QtWidgets.QWidget())
+        f.addRow(rzad)
         self.maska_opis = QtWidgets.QLabel(translate('SurfaceStudio', 'No mask — pattern on the whole face.'))
         self.maska_opis.setWordWrap(True)
+        self.maska_opis.setProperty('studio_role', 'muted')
         f.addRow(self.maska_opis)
         self.maska_odwroc = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Invert mask'))
         f.addRow(self.maska_odwroc)
         self.pola['maska_przejscie'] = self._pole_mm(f, 'maska_przejscie', translate('SurfaceStudio', 'Mask transition width'), 0, 50, 1)
         self.maska = self.maska_szkic = None
+        naglowek(f, tlumacz('Kształt reliefu', 'Relief shape'))
+        self.pochylenie = self._pole_mm(f, 'pochylenie', tlumacz('Pochylenie (podcięcie)', 'Lean (undercut)'), -60, 60, 0, '°', 5, 1)
+        naglowek(f, tlumacz('Siatka, druk i obliczenia', 'Mesh, printing and computation'))
+        self.pola['krok'] = self._pole_mm(f, 'krok', translate('SurfaceStudio', 'Maximum mesh step'), .05, 2, .25)
+        self.profil = QtWidgets.QComboBox()
+        for nazwa in drukowalnosc.PROFILE:
+            self.profil.addItem(tr(drukowalnosc.NAZWY_PROFILI[nazwa]), nazwa)
+        self.profil.setCurrentIndex(1)
+        f.addRow(translate('SurfaceStudio', 'Printer profile'), self.profil)
+        self.kontrola = QtWidgets.QCheckBox(tlumacz('Kontrola samoprzecięć', 'Self-intersection check'))
+        self.kontrola.setChecked(True)
+        f.addRow(self.kontrola)
+        self.limit = QtWidgets.QSpinBox()
+        self.limit.setRange(10, 3600)
+        self.limit.setValue(600)
+        self.limit.setSuffix(' s')
+        f.addRow(translate('SurfaceStudio', 'Computation time limit'), self.limit)
+        self.eksport = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Also prepare a 3MF file'))
+        f.addRow(self.eksport)
+        self.ukryj = QtWidgets.QCheckBox(tlumacz('Ukryj bryłę po nałożeniu wzoru', 'Hide the solid after applying'))
+        self.ukryj.setChecked(False)
+        f.addRow(self.ukryj)
+        self.zgodnosc = QtWidgets.QCheckBox(tlumacz('Tryb zgodności (teselacja w GUI)', 'Compatibility mode (tessellation in GUI)'))
+        f.addRow(self.zgodnosc)
+        self.interpreter_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Choose Python interpreter…'))
+        f.addRow(self.interpreter_przycisk)
+        otwarta = ustawienie('wiecej', False)
+        g.setChecked(otwarta)
+        tresc.setVisible(otwarta)
+        g.toggled.connect(tresc.setVisible)
+        g.toggled.connect(lambda wl: zapisz_ustawienie('wiecej', wl))
+        return g
+
+    def _buduj_dol(self):
+        """Stały dół doku: objaśnienia, komunikaty i przyciski wykonania są zawsze widoczne."""
+        d = QtWidgets.QVBoxLayout(self.dol)
+        from .pomoc_kontekstowa import Przewodnik
+        self.przewodnik = Przewodnik(self, tlumacz(
+            'Wybierz wzór z biblioteki, ustaw podziałkę i wysokość, kliknij ścianę bryły, potem Podgląd na modelu albo Nałóż wzór. '
+            'Najedź na pole, aby przeczytać, co robi.',
+            'Pick a pattern, set pitch and height, click a face of the solid, then Preview on model or Apply. Hover a control to see what it does.'))
+        d.addWidget(self.przewodnik.ramka)
+        self.ostrzezenia = QtWidgets.QLabel('')
+        self.ostrzezenia.setWordWrap(True)
+        self.ostrzezenia.setStyleSheet('color: ' + kolor_ostrzezen(self))
+        d.addWidget(self.ostrzezenia)
+        self.status = QtWidgets.QLabel(translate('SurfaceStudio', 'Ready. The result will be a separate mesh object.'))
+        self.status.setWordWrap(True)
+        d.addWidget(self.status)
+        self.postep = QtWidgets.QProgressBar()
+        self.postep.hide()
+        d.addWidget(self.postep)
+        self.akcje_relief = QtWidgets.QWidget()
+        a = QtWidgets.QVBoxLayout(self.akcje_relief)
+        a.setContentsMargins(0, 0, 0, 0)
+        rzad = QtWidgets.QHBoxLayout()
+        self.start = QtWidgets.QPushButton(translate('SurfaceStudio', 'Apply pattern to selected faces'))
+        wyroznij_glowny(self.start)
+        self.start.clicked.connect(self.generuj)
+        rzad.addWidget(self.start)
+        a.addLayout(rzad)
+        rzad = QtWidgets.QHBoxLayout()
+        self.podglad3d = QtWidgets.QPushButton(translate('SurfaceStudio', 'Preview on model'))
+        self.podglad3d.setToolTip(translate('SurfaceStudio', 'Quick, simplified relief in the 3D view (temporary object, the relief is not changed)'))
+        self.podglad3d.clicked.connect(self.podglad_na_modelu)
+        self.stop = QtWidgets.QPushButton(translate('SurfaceStudio', 'Cancel'))
+        self.stop.setEnabled(False)
+        self.stop.clicked.connect(self.anuluj)
+        rzad.addWidget(self.podglad3d)
+        rzad.addWidget(self.stop)
+        a.addLayout(rzad)
+        d.addWidget(self.akcje_relief)
+        self.akcje_struktur = QtWidgets.QWidget()
+        self.uklad_akcji_struktur = QtWidgets.QVBoxLayout(self.akcje_struktur)
+        self.uklad_akcji_struktur.setContentsMargins(0, 0, 0, 0)
+        self.akcje_struktur.hide()
+        d.addWidget(self.akcje_struktur)
+        rzad = QtWidgets.QHBoxLayout()
+        self.podpowiedzi = QtWidgets.QCheckBox(tlumacz('Objaśnienia', 'Explanations'))
+        rzad.addWidget(self.podpowiedzi)
+        rzad.addStretch(1)
+        self.zestawy_przycisk = self._przycisk_menu(translate('SurfaceStudio', 'Presets'),
+            translate('SurfaceStudio', 'Saved setting presets: apply, save current, import or export the library'), self.odswiez_menu_zestawow)
+        self.opcje = self._przycisk_menu(translate('SurfaceStudio', 'Options'),
+            translate('SurfaceStudio', 'Interface language, restore defaults, diagnostic report'), self.odswiez_menu_opcji)
+        rzad.addWidget(self.zestawy_przycisk)
+        rzad.addWidget(self.opcje)
+        d.addLayout(rzad)
+
+    def _po_motywie(self, *_):
+        """Uzupełnienie wspólnego stylu Precision o role używane tylko w tym panelu."""
+        from .precision_ui import paleta, DANE
+        p = paleta(self.precision.motyw.currentData())
+        gestosc = self.precision.gestosc.currentData()
+        # Arkusz budujemy od bazy przy każdej zmianie motywu — dawniej dopisywanie
+        # do bieżącego arkusza wydłużało go z każdym przełączeniem.
+        self.setStyleSheet(self.precision.qss + '''
+QWidget[studio_root="true"] QTabBar::tab { min-width: 60px; }
+''')
+        # Przycisk główny wyraźnie wyższy od pomocniczych (zgłoszenie z FreeCAD 26.3), także po zmianie gęstości.
+        self.podglad3d.ensurePolished()
+        self.start.ensurePolished()
+        self.start.setMinimumHeight(max(round(self.start.fontMetrics().height() * 2.2), self.podglad3d.sizeHint().height() + 8))
+        m = DANE['density'][gestosc]['space'] - 4
+        self.dol.layout().setContentsMargins(m, m // 2 + 2, m, m)
+        self.dol.layout().setSpacing(4 if gestosc == 'compact' else 6)
+        self.przewodnik.ustaw_palete(p)
+
+    # ---------------------------------------------------------- tryby panelu
+
+    def zmien_tryb_panelu(self, indeks):
+        """Na ścianach / Nowa bryła / Struktury 3MF — ta sama biblioteka, inne miejsce użycia wzoru."""
+        struktury = indeks == self.TRYB_STRUKTURY
+        self.strona_relief.setVisible(not struktury)
+        self.akcje_relief.setVisible(not struktury)
+        self.strona_struktur.setVisible(struktury)
+        self.akcje_struktur.setVisible(struktury)
+        # Komunikaty reliefu nie dotyczą struktur (te mają własny stan nad przyciskami).
+        self.status.setVisible(not struktury)
+        self.ostrzezenia.setVisible(not struktury)
+        if struktury:
+            self.wskazywanie.wylacz()
+            self.pokaz_struktury()
+            return
+        self.ustaw_tryb(indeks == self.TRYB_BRYLA)
+        if hasattr(self, 'przewodnik'):
+            from .pomoc_kontekstowa import opis_wzoru
+            self.przewodnik.pokaz(self.nazwa_wzoru.text() + '\n' + opis_wzoru(self.kod_wzoru()))
+        if indeks == self.TRYB_SCIANY and self.isVisible():
+            self.wskazuj.setChecked(True)
+            self.wskazywanie.wlacz()
+            self.odswiez_wybor()
+
+    def pokaz_struktury(self, zaznaczenie=False):
+        from .strona_struktur import StronaStruktur
+        if self.strona_struktur_obj is None:
+            self.strona_struktur_obj = StronaStruktur(self)
+        if self.tryby.currentIndex() != self.TRYB_STRUKTURY:
+            self.tryby.setCurrentIndex(self.TRYB_STRUKTURY)
+        if zaznaczenie:
+            self.strona_struktur_obj.wczytaj(False)
+        elif self.strona_struktur_obj.panel is None:
+            self.strona_struktur_obj.wczytaj(True)
+
+    def odswiez_wymiary(self, *_):
+        """Pokazuje tylko wymiary, które dany kształt naprawdę używa."""
+        uzywane = WYMIARY_KSZTALTOW[self.ksztalt.currentData()]
+        for kod, pole in self.wymiary.items():
+            pokaz_wiersz(self.sekcja_bryly.layout(), pole, kod in uzywane)
+
+    def ustaw_tryb(self, bryla):
+        """Tryb ścian (domyślny) albo samodzielnej bryły; przełącza widoczne sekcje panelu."""
+        self.tryb_bryly = bryla
+        self.sekcja_bryly.setVisible(bryla)
+        self.sekcja_scian.setVisible(not bryla)
+        self.start.setText(translate('SurfaceStudio', 'Create solid') if bryla else translate('SurfaceStudio', 'Apply pattern to selected faces'))
+        self.podglad3d.setEnabled(not bryla)
+        if bryla:
+            self.wskazuj.setChecked(False)
+            self.odswiez_wymiary()
+        indeks = self.TRYB_BRYLA if bryla else self.TRYB_SCIANY
+        if self.tryby.currentIndex() != indeks:
+            poprzednie = self.tryby.blockSignals(True)
+            self.tryby.setCurrentIndex(indeks)
+            self.tryby.blockSignals(poprzednie)
+            self.strona_relief.show()
+            self.akcje_relief.show()
+            self.strona_struktur.hide()
+            self.akcje_struktur.hide()
+            self.status.show()
+            self.ostrzezenia.show()
+
+    def tryb_bryla(self):
+        self.ustaw_tryb(True)
+
+    def tryb_scian(self):
+        self.ustaw_tryb(False)
+        self.wskazuj.setChecked(True)
+
+    def odswiez_widocznosc(self, *_):
+        """Formularz pokazuje tylko ustawienia, które działają dla wybranego wzoru (wszystkie zostają zapisane)."""
+        kod = self.kod_wzoru()
+        f = self.formularz
+        molet = kod in moletowanie.TYPY
+        skosny = molet and any('b' in r for r in moletowanie.TYPY[kod][1])
+        obraz = kod in ('mapa', wzory.wzory_p12.OBRAZ_SCIANA)
+        cala_sciana = kod == wzory.wzory_p12.OBRAZ_SCIANA
+        for pole, widoczne in ((self.pola['podzialka'], not cala_sciana), (self.skos, not cala_sciana),
+                               (self.pola['dopuszczalne_wglebienie'], self.kierunek.currentData() == 'wklesly'),
+                               (self.kat_zeba, molet), (self.kat_pochylenia, skosny), (self.asymetria, molet),
+                               (self.molet_dokladny, molet), (self.info_molet, molet),
+                               (self.ziarno, kod in wzory.LOSOWE), (self.mapa_przycisk, obraz),
+                               (self.obraz_wypelnienie, cala_sciana), (self.obraz_obrot, cala_sciana),
+                               (self.obraz_lustro, cala_sciana), (self.mapa_odwroc, obraz),
+                               (self.mapa_kontrast, obraz), (self.mapa_wygladzanie, obraz),
+                               (self.rownanie, kod == 'rownanie')):
+            pokaz_wiersz(f, pole, widoczne)
+        self.mapa_przycisk.setText(self.mapa_przycisk.property('plik') or tlumacz('Wybierz obraz…', 'Choose image…'))
+
+    # ---------------------------------------------------------- przeciągnij i upuść obraz
+
+    ROZSZERZENIA_OBRAZU = ('.png', '.jpg', '.jpeg', '.bmp', '.svg')
+
+    def _plik_obrazu(self, zdarzenie):
+        dane = zdarzenie.mimeData()
+        if not dane.hasUrls():
+            return None
+        for url in dane.urls():
+            sciezka = url.toLocalFile()
+            if sciezka and Path(sciezka).suffix.lower() in self.ROZSZERZENIA_OBRAZU:
+                return sciezka
+        return None
+
+    def dragEnterEvent(self, zdarzenie):
+        if self.tryby.currentIndex() != self.TRYB_STRUKTURY and self._plik_obrazu(zdarzenie):
+            zdarzenie.acceptProposedAction()
+
+    def dropEvent(self, zdarzenie):
+        sciezka = self._plik_obrazu(zdarzenie)
+        if sciezka:
+            zdarzenie.acceptProposedAction()
+            self.wczytaj_mape(sciezka)
+
+    # ---------------------------------------------------------- strefy i maski
 
     def dodaj_strefe(self, s=None):
         """Wiersz strefy: zakresy w % rozwinięcia ściany, wzór (pusty = główny) i wysokość."""
@@ -756,85 +1123,44 @@ class Panel(QtWidgets.QDialog):
         self.maska = self.maska_szkic = None
         self.maska_opis.setText(translate('SurfaceStudio', 'No mask — pattern on the whole face.'))
 
-    def _buduj_druk(self, f):
-        self.profil = QtWidgets.QComboBox()
-        for nazwa in drukowalnosc.PROFILE:
-            self.profil.addItem(tr(drukowalnosc.NAZWY_PROFILI[nazwa]), nazwa)
-        self.profil.setCurrentIndex(1)
-        f.addRow(translate('SurfaceStudio', 'Printer profile'), self.profil)
-        self.kontrola = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Global self-intersection check (in the computation process)'))
-        self.kontrola.setChecked(True)
-        f.addRow(self.kontrola)
-        self.limit = QtWidgets.QSpinBox()
-        self.limit.setRange(10, 3600)
-        self.limit.setValue(600)
-        self.limit.setSuffix(' s')
-        f.addRow(translate('SurfaceStudio', 'Computation time limit'), self.limit)
-        self.eksport = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Also prepare a 3MF file'))
-        f.addRow(self.eksport)
-        self.zgodnosc = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Compatibility mode: triangulation in the GUI (may block)'))
-        f.addRow(self.zgodnosc)
-        self.interpreter_przycisk = QtWidgets.QPushButton(translate('SurfaceStudio', 'Choose Python interpreter…'))
-        f.addRow(self.interpreter_przycisk)
-        self.ukryj = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Hide the source solid after success (without deleting it)'))
-        self.ukryj.setChecked(True)
-        f.addRow(self.ukryj)
-
     def _widzet(self, klucz):
         if '.' in klucz:
             slownik, nazwa = klucz.split('.')
             return getattr(self, slownik).get(nazwa)
         return getattr(self, klucz, None)
 
+    def etykieta(self, widzet):
+        """Etykieta wiersza formularza dla pola (także pola osadzonego obok suwaka)."""
+        for f in self.findChildren(QtWidgets.QFormLayout):
+            w = widzet
+            while w is not None and w is not self:
+                if f.getWidgetPosition(w)[0] >= 0:
+                    return f.labelForField(w)
+                w = w.parentWidget()
+        return None
+
     def ustaw_podpowiedzi(self, wlaczone):
-        """Dymki objaśniające (pomoc.TEKSTY) albo krótkie podpowiedzi domyślne."""
-        for klucz, tekst in pomoc.TEKSTY.items():
-            widzet = self._widzet(klucz)
+        """Dymki objaśniające (pomoc.TEKSTY) albo krótkie podpowiedzi domyślne; pole objaśnień w dole doku."""
+        from .pomoc_kontekstowa import teksty_panelu
+        for klucz, tekst in teksty_panelu().items():
+            widzet = self._widzet(klucz) if not klucz.startswith('precision.') else None
             if widzet is None:
                 continue
             self.krotkie_podpowiedzi.setdefault(klucz, widzet.toolTip())
             # Tekst sformatowany jako HTML, aby Qt zawijał długi dymek.
-            dymek = f'<qt>{tr(tekst)}</qt>' if wlaczone else self.krotkie_podpowiedzi[klucz]
+            dymek = f'<qt>{tekst}</qt>' if wlaczone else self.krotkie_podpowiedzi[klucz]
             for w in [widzet, *widzet.findChildren(QtWidgets.QAbstractButton)]:
                 w.setToolTip(dymek)
-            uklad = widzet.parentWidget().layout() if widzet.parentWidget() else None
-            etykieta = uklad.labelForField(widzet) if isinstance(uklad, QtWidgets.QFormLayout) else None
+            suwak = getattr(widzet, '_precision_suwak', None)
+            if suwak is not None:
+                suwak.setToolTip(dymek)
+            etykieta = self.etykieta(widzet)
             if etykieta is not None:
                 etykieta.setToolTip(dymek)
+        if hasattr(self, 'przewodnik'):
+            self.przewodnik.ramka.setVisible(wlaczone)
         zapisz_ustawienie('podpowiedzi', wlaczone)
         self.odswiez_liste()
-
-    def _przycisk_operacji(self, tekst, ikona, opis, akcja, przelacznik=False):
-        b = QtWidgets.QToolButton()
-        b.setText(tekst)
-        b.setToolTip(opis)
-        b.setIcon(QtGui.QIcon(str(IKONY / ikona)))
-        b.setIconSize(QtCore.QSize(28, 28))
-        b.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
-        b.setMinimumWidth(10)
-        b.setCheckable(przelacznik)
-        (b.toggled if przelacznik else b.clicked).connect(akcja)
-        return b
-
-    def _buduj_operacje(self):
-        uklad = QtWidgets.QHBoxLayout()
-        uklad.setSpacing(3)
-        self.wskazuj = self._przycisk_operacji(translate('SurfaceStudio', 'Pick faces'), 'ksztalt_sciana.svg',
-                                               translate('SurfaceStudio', 'Click faces in the 3D view (Ctrl — more faces). Also works on the relief.'),
-                                               self.przelacz_wskazywanie, True)
-        self.wyczysc_przycisk = self._przycisk_operacji(translate('SurfaceStudio', 'Clear selection'), 'wyczysc.svg', translate('SurfaceStudio', 'Deselect all selected faces'),
-                                                        lambda: self.wskazywanie.wyczysc())
-        self.wczytaj_przycisk = self._przycisk_operacji(translate('SurfaceStudio', 'Load settings'), 'pol_edytuj.svg',
-                                                        translate('SurfaceStudio', 'Show the pattern and parameters of the selected textured face to change them'),
-                                                        self.wczytaj_z_obiektu)
-        self.usun_przycisk = self._przycisk_operacji(translate('SurfaceStudio', 'Remove relief'), 'pol_usun.svg', translate('SurfaceStudio', 'Remove the relief from the selected faces (Ctrl+Z undoes)'),
-                                                     self.usun_sciany)
-        self.eksport_przycisk = self._przycisk_operacji(translate('SurfaceStudio', 'Export STL/3MF'), 'pol_eksport.svg', translate('SurfaceStudio', 'Save the relief to a file for printing'),
-                                                        self.eksportuj_zaznaczony)
-        for b in (self.wskazuj, self.wyczysc_przycisk, self.wczytaj_przycisk, self.usun_przycisk, self.eksport_przycisk):
-            uklad.addWidget(b)
-        return uklad
 
     def przelacz_wskazywanie(self, wlaczone):
         if wlaczone and not self.wskazywanie.wlacz():
@@ -848,6 +1174,8 @@ class Panel(QtWidgets.QDialog):
 
     def showEvent(self, zdarzenie):
         super().showEvent(zdarzenie)
+        if self.tryby.currentIndex() != self.TRYB_SCIANY:
+            return
         if self.wskazuj.isChecked():
             self.wskazywanie.wlacz()   # widok 3D mógł się zmienić od ostatniego otwarcia
         else:
@@ -867,39 +1195,13 @@ class Panel(QtWidgets.QDialog):
             return obj, list(self.wskazywanie.nazwy)
         return pobierz_sciany()
 
-    def _buduj_przyciski(self):
-        """Główna akcja (nałożenie wzoru) stoi pierwsza, jest większa i zielona — nie da się jej przeoczyć
-        wśród przycisków pomocniczych; Podpowiedzi, Zestawy, Opcje i Zamknij są odsunięte w prawo."""
-        przyciski = QtWidgets.QHBoxLayout()
-        self.start = QtWidgets.QPushButton(translate('SurfaceStudio', 'Apply pattern to selected faces'))
-        wyroznij_glowny(self.start)
-        self.podglad3d = QtWidgets.QPushButton(translate('SurfaceStudio', 'Preview on model'))
-        self.podglad3d.setToolTip(translate('SurfaceStudio', 'Quick, simplified relief in the 3D view (temporary object, the relief is not changed)'))
-        self.stop = QtWidgets.QPushButton(translate('SurfaceStudio', 'Cancel'))
-        self.stop.setEnabled(False)
-        for w, akcja in ((self.start, self.generuj), (self.podglad3d, self.podglad_na_modelu), (self.stop, self.anuluj)):
-            w.clicked.connect(akcja)
-            przyciski.addWidget(w)
-        przyciski.addStretch(1)
-        self.podpowiedzi = QtWidgets.QCheckBox(translate('SurfaceStudio', 'Tooltips'))
-        self.podpowiedzi.setToolTip(translate('SurfaceStudio', 'Show tooltips explaining how each setting changes the result'))
-        przyciski.addWidget(self.podpowiedzi)
-        self.zestawy_przycisk = self._przycisk_menu(translate('SurfaceStudio', 'Presets'),
-            translate('SurfaceStudio', 'Saved setting presets: apply, save current, import or export the library'), self.odswiez_menu_zestawow)
-        self.opcje = self._przycisk_menu(translate('SurfaceStudio', 'Options'),
-            translate('SurfaceStudio', 'Interface language, restore defaults, diagnostic report'), self.odswiez_menu_opcji)
-        zamknij = QtWidgets.QPushButton(translate('SurfaceStudio', 'Close'))
-        zamknij.clicked.connect(self.close)
-        for w in (self.zestawy_przycisk, self.opcje, zamknij):
-            przyciski.addWidget(w)
-        return przyciski
-
     def _przycisk_menu(self, tekst, dymek, przed_pokazaniem):
         przycisk = QtWidgets.QToolButton()
         przycisk.setText(tekst)
         przycisk.setToolTip(dymek)
         przycisk.setPopupMode(QtWidgets.QToolButton.ToolButtonPopupMode.InstantPopup)
-        przycisk.setMenu(QtWidgets.QMenu(przycisk))
+        przycisk._menu_surface = QtWidgets.QMenu(przycisk)
+        przycisk.setMenu(przycisk._menu_surface)
         przycisk.menu().aboutToShow.connect(przed_pokazaniem)
         return przycisk
 
@@ -990,12 +1292,16 @@ class Panel(QtWidgets.QDialog):
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.uruchom_podglad)
         liczbowe = [*self.pola.values(), *self.strefy.values(), self.skos, self.pochylenie, self.ziarno, self.mieszanie,
-                    self.kat_zeba, self.kat_pochylenia, self.asymetria]
+                    self.kat_zeba, self.kat_pochylenia, self.asymetria, self.obraz_wypelnienie]
         for w in liczbowe:
             w.valueChanged.connect(self.zaplanuj_podglad)
-        for w in (self.kierunek, self.drugi, self.profil):
+        for w in (self.kierunek, self.drugi, self.profil, self.obraz_obrot):
             w.currentIndexChanged.connect(self.zaplanuj_podglad)
         self.gradient.toggled.connect(self.zaplanuj_podglad)
+        self.obraz_lustro.toggled.connect(self.zaplanuj_podglad)
+        self.lista.currentItemChanged.connect(self.odswiez_widocznosc)
+        self.lista.currentItemChanged.connect(self.pokaz_karte)
+        self.kierunek.currentIndexChanged.connect(self.odswiez_widocznosc)
         self.rownanie.textChanged.connect(self.zaplanuj_podglad)
         self.lista.currentItemChanged.connect(self.zaplanuj_podglad)
         self.pola['podzialka'].valueChanged.connect(self._podzialka_zmieniona)
@@ -1032,13 +1338,15 @@ class Panel(QtWidgets.QDialog):
         self.lista.blockSignals(True)
         self.lista.clear()
         kat = self.kategoria.currentData()
-        filtr = self.szukaj.text().casefold()
+        from .precision_ui import klucz
+        slowa = klucz(self.szukaj.text()).split()
         for grupa, pozycje in wzory.KATALOG.items():
             if kat != WSZYSTKIE and grupa != kat:
                 continue
-            for k, opis in pozycje:
-                opis = tr(opis)
-                if filtr not in opis.casefold():
+            for k, ang in pozycje:
+                opis = tr(ang)
+                # Szukanie bez ogonków, po nazwie w języku panelu, nazwie angielskiej, rodzinie i kodzie.
+                if not all(s in klucz(' '.join((opis, ang, tr(grupa), k))) for s in slowa):
                     continue
                 item = QtWidgets.QListWidgetItem(QtGui.QIcon(str(KATALOG / 'miniatury' / (k + '.png'))), opis)
                 item.setData(QtCore.Qt.ItemDataRole.UserRole, k)
@@ -1065,6 +1373,14 @@ class Panel(QtWidgets.QDialog):
             self.podglad.clear()
             self.pre_opis.setText(translate('SurfaceStudio', 'No matching patterns.'))
 
+    def pokaz_karte(self, *_):
+        """Nazwa i krótki opis wybranego wzoru obok podglądu 2D."""
+        from .pomoc_kontekstowa import opis_wzoru
+        item = self.lista.currentItem()
+        kod = self.kod_wzoru()
+        self.nazwa_wzoru.setText(item.text() if item is not None else '')
+        self.opis_krotki.setText(opis_wzoru(kod) if kod else '')
+
     def kod_wzoru(self):
         item = self.lista.currentItem()
         return item.data(QtCore.Qt.ItemDataRole.UserRole) if item else ''
@@ -1076,8 +1392,10 @@ class Panel(QtWidgets.QDialog):
             self.status.setText(translate('SurfaceStudio', 'Interpreter: {0}').format(exe))
             self.zaplanuj_podglad()
 
-    def wczytaj_mape(self):
-        nazwa, _ = QtWidgets.QFileDialog.getOpenFileName(self, translate('SurfaceStudio', 'Height map'), '', translate('SurfaceStudio', 'Images (*.png *.svg *.jpg *.bmp)'))
+    def wczytaj_mape(self, nazwa=None):
+        """Obraz jako źródło wzoru: jasność = wysokość. Bez wybranego wzoru obrazowego — obraz na całą ścianę."""
+        if not nazwa:
+            nazwa, _ = QtWidgets.QFileDialog.getOpenFileName(self, tlumacz('Obraz jako wzór', 'Image as pattern'), '', translate('SurfaceStudio', 'Images (*.png *.svg *.jpg *.bmp)'))
         if not nazwa:
             return
         try:
@@ -1087,10 +1405,14 @@ class Panel(QtWidgets.QDialog):
             return
         self.mapa_zrodlo = opis_oryginalu(nazwa)
         self.przelicz_mape()
-        self.mapa_przycisk.setText(Path(nazwa).name)
+        self.mapa_przycisk.setProperty('plik', Path(nazwa).name)
+        kod = self.kod_wzoru() if self.kod_wzoru() in ('mapa', wzory.wzory_p12.OBRAZ_SCIANA) else wzory.wzory_p12.OBRAZ_SCIANA
         self.kategoria.setCurrentIndex(0)
         self.szukaj.clear()
-        self.wybierz('mapa')
+        self.wybierz(kod)
+        self.odswiez_widocznosc()
+        self.status.setText(tlumacz('Obraz „{0}” wczytany. Jasne miejsca będą wyżej (odwrócenie w ustawieniach obrazu).',
+                                    'Image “{0}” loaded. Light areas become higher (invert in the image settings).').format(Path(nazwa).name))
         self.zaplanuj_podglad()
 
     def przywroc_mape(self, zrodlo):
@@ -1102,8 +1424,9 @@ class Panel(QtWidgets.QDialog):
             w.blockSignals(True)
             getattr(w, ustaw)(wartosc)
             w.blockSignals(False)
-        self.mapa_przycisk.setText(zrodlo.get('plik') or translate('SurfaceStudio', 'Loaded image'))
+        self.mapa_przycisk.setProperty('plik', zrodlo.get('plik') or translate('SurfaceStudio', 'Loaded image'))
         self.przelicz_mape()
+        self.odswiez_widocznosc()
 
     def przelicz_mape(self, *_):
         if self.mapa_surowa is None:
@@ -1125,7 +1448,11 @@ class Panel(QtWidgets.QDialog):
         p.update({k: w.value() / 100 for k, w in self.strefy.items()})
         if self.mapa is not None:
             p['mapa'] = self.mapa
-        if self.mapa_surowa is not None and 'mapa' in (p['wzor'], p['wzor2']):
+        obraz = wzory.wzory_p12.OBRAZ_SCIANA
+        if obraz in (p['wzor'], p['wzor2']):
+            p.update(obraz_wypelnienie=self.obraz_wypelnienie.value(), obraz_obrot=self.obraz_obrot.currentData(),
+                     obraz_lustro=self.obraz_lustro.isChecked())
+        if self.mapa_surowa is not None and ('mapa' in (p['wzor'], p['wzor2']) or obraz in (p['wzor'], p['wzor2'])):
             # Oryginał i ustawienia obróbki: po ponownym otwarciu można zmienić kontrast bez wczytywania pliku.
             p['mapa_zrodlo'] = dict(self.mapa_zrodlo or {}, surowa=self.mapa_surowa, odwroc=self.mapa_odwroc.isChecked(),
                                     kontrast=self.mapa_kontrast.value(), wygladzanie=self.mapa_wygladzanie.value())
@@ -1171,6 +1498,9 @@ class Panel(QtWidgets.QDialog):
             if k in p:
                 w.setValue(float(p[k]) * 100)
         self.gradient.setChecked(bool(p.get('gradient', False)))
+        self.obraz_wypelnienie.setValue(float(p.get('obraz_wypelnienie', 90)))
+        self.obraz_obrot.setCurrentIndex(max(0, self.obraz_obrot.findData(int(p.get('obraz_obrot', 0)))))
+        self.obraz_lustro.setChecked(bool(p.get('obraz_lustro', False)))
         self.rownanie.setText(p.get('rownanie', self.rownanie.text()))
         self.kontrola.setChecked(bool(p.get('kontrola_przeciec', True)))
         if p.get('mapa_zrodlo', {}).get('surowa'):
@@ -1239,7 +1569,7 @@ class Panel(QtWidgets.QDialog):
             return
         if kod == 0 and self.pre_wynik.is_file():
             img = QtGui.QPixmap(str(self.pre_wynik))
-            self.podglad.setPixmap(img.scaled(145, 145, QtCore.Qt.AspectRatioMode.KeepAspectRatio, QtCore.Qt.TransformationMode.SmoothTransformation))
+            self.podglad.setPixmap(img.scaled(92, 92, QtCore.Qt.AspectRatioMode.KeepAspectRatio, QtCore.Qt.TransformationMode.SmoothTransformation))
             # Rzeczywisty rozmiar pokazanego pola: drobne wzory są powiększone (mniej okresów), a bez
             # skali podgląd sugerował szczegóły, których siatka i drukarka przy tej podziałce nie oddadzą.
             bok = wzory.OKRESY_PODGLADU.get(self.kod_wzoru(), 4) * self.pola['podzialka'].value()
@@ -1271,6 +1601,48 @@ class Panel(QtWidgets.QDialog):
             return
         self.zastosuj(wpisy[nazwa]['parametry'])
         self.status.setText(translate('SurfaceStudio', 'Settings of face {0} loaded. Change them and apply the pattern again — the face will be replaced.').format(nazwa))
+
+    def udostepnij_sciany(self, *_):
+        from .dostep import przelacz
+        if self.proces is not None:
+            self.status.setText(tlumacz('Poczekaj na zakończenie obliczeń.', 'Finish the calculation first.'))
+            return
+        self.usun_podglad()
+        doc = App.ActiveDocument
+        wybor = Gui.Selection.getSelection()
+        kandydaci = [r for r in (doc.Objects if doc else []) if jest_reliefem(r)
+                     and obiekt.jest_parametryczny(r)
+                     and (not wybor or r in wybor or r.Zrodlo in wybor)]
+        if len(kandydaci) != 1:
+            self.status.setText(tlumacz('Zaznacz jeden relief Surface Studio w drzewie projektu.', 'Select one Surface Studio relief in the document tree.'))
+            return
+        relief = kandydaci[0]
+        przelacz(relief, True)
+        self.ukryj.setChecked(False)
+        if relief in wybor:
+            Gui.Selection.removeSelection(relief)
+        self.wskazywanie.wyczysc()
+        from .dostep import problem_eksportu
+        self.status.setText(problem_eksportu(relief) or tlumacz('Wybieraj ściany bryły. Wzór zmienisz dwuklikiem reliefu w drzewie.', 'Select solid faces. Double-click the relief in the tree to change its pattern.'))
+
+    def przenies_na_koniec(self, relief):
+        from .dostep import koniec_bryly
+        try:
+            if relief.Zrodlo is None or self.proces is not None:
+                raise ValueError(tlumacz('Sprawdź źródło i zakończ bieżące obliczenia.', 'Check the source and finish the current calculation.'))
+            cel = koniec_bryly(relief.Zrodlo)
+            if cel.Name == relief.Zrodlo.Name:
+                raise ValueError(tlumacz('Relief jest już powiązany z bieżącą operacją.', 'The relief is already linked to the current operation.'))
+            if znajdz_relief(cel) is not None:
+                raise ValueError(tlumacz('Na końcowej operacji istnieje już osobny relief.', 'A separate relief already exists on the final operation.'))
+            stare = wpisy_reliefu(relief)
+            if not stare or any(not w.get('podpis') for w in stare.values()):
+                raise ValueError(tlumacz('Brak podpisów ścian. Wskaż ściany ręcznie.', 'Face signatures are missing. Select faces manually.'))
+            wpisy = dopasuj_wpisy(cel, stare)
+            self.wskazywanie.wyczysc()
+            self.generuj(gotowe=(cel, relief, wpisy))
+        except ValueError as blad:
+            self.status.setText(str(blad))
 
     def edytuj_relief(self, relief):
         """Dwuklik w drzewie: ściany reliefu stają się wyborem, panel pokazuje ustawienia pierwszej z nich."""
@@ -1412,6 +1784,8 @@ class Panel(QtWidgets.QDialog):
         self.pusty = not bool(doc.Objects)
         self.parametry = parametry_do_zapisu(p)
         self.ukryj_zrodlo = self.ukryj.isChecked()
+        if gotowe and hasattr(self.cel, 'DostepDoScian'):
+            self.ukryj_zrodlo = not self.cel.DostepDoScian
         (k / 'parametry.json').write_text(json.dumps(p), encoding='utf-8')
         self.wynik = k / 'wynik.stl'
 
@@ -1422,10 +1796,19 @@ class Panel(QtWidgets.QDialog):
         else:
             zrodlo, nazwy = self.sciany_do_pracy()
             relief = znajdz_relief(zrodlo) if self.dolaczaj.isChecked() else None
+            if relief is None and self.dolaczaj.isChecked():
+                from .dostep import koniec_bryly
+                for stary in zrodlo.Document.Objects:
+                    if (jest_reliefem(stary) and getattr(stary, 'Zrodlo', None) is not None
+                            and koniec_bryly(stary.Zrodlo).Name == zrodlo.Name):
+                        raise ValueError(tlumacz('Na wcześniejszej operacji istnieje relief. W jego menu wybierz „Przelicz na końcu Body”, aby zachować wzór.', 'A relief exists on an earlier operation. Choose “Rebuild on Body tip” in its menu to retain the pattern.'))
             wpisy = dopasuj_wpisy(zrodlo, wpisy_reliefu(relief))
             for n in nazwy:
                 wpisy[n] = dict(parametry=parametry_do_zapisu(p),
                                 podpis=podpis_sciany(zrodlo.Shape.Faces[int(n[4:]) - 1], zrodlo.Shape, n))
+        from .dostep import koniec_bryly
+        if koniec_bryly(zrodlo).Name != zrodlo.Name:
+            raise ValueError(tlumacz('Źródło jest wcześniejszą operacją. Wybierz „Przelicz na końcu Body”.', 'The source is an earlier operation. Choose “Rebuild on Body tip”.'))
         self.cel, self.wpisy = relief, wpisy
         self.zrodlo = (zrodlo.Name, zrodlo.Label)
         # Podpis z chwili startu: jeśli bryła zmieni się w trakcie liczenia, relief od razu będzie nieaktualny.
@@ -1553,13 +1936,20 @@ class Panel(QtWidgets.QDialog):
             zapisz_pomiar(self.monitor.stop())
 
     def _wstaw_podglad(self, doc, siatka):
-        """Obiekt tymczasowy poza transakcją; relief i bryła ukryte do czasu usunięcia podglądu."""
+        """W trybie edycji podgląd przepuszcza kliknięcia do widocznej bryły."""
         self.usun_podglad()
         obj = doc.addObject('Mesh::Feature', 'SurfaceStudioPodglad')
         obj.Label = translate('SurfaceStudio', 'Surface Studio preview (temporary)')
         obj.Mesh = siatka
         self.podglad_obiekt = (doc.Name, obj.Name)
         zrodlo = doc.getObject(self.zrodlo[0]) if self.zrodlo else None
+        if zrodlo is not None and not self.ukryj_zrodlo and zrodlo.ViewObject.Visibility:
+            from .dostep import przepusc
+            try:
+                przepusc(obj.ViewObject, True)
+                zrodlo = None
+            except Exception as blad:
+                App.Console.PrintWarning('Surface Studio — podgląd bez filtra. '+str(blad)+'\n')
         for o in (zrodlo, self.cel):
             widok = getattr(o, 'ViewObject', None)
             if widok is not None and widok.Visibility:
@@ -1583,7 +1973,11 @@ class Panel(QtWidgets.QDialog):
     def odswiez_menu_opcji(self):
         menu = self.opcje.menu()
         menu.clear()
-        jezyk = menu.addMenu(translate('SurfaceStudio', 'Interface language'))
+        if not hasattr(self, '_menu_jezyka'):
+            self._menu_jezyka = QtWidgets.QMenu(translate('SurfaceStudio', 'Interface language'), self.opcje)
+        jezyk = self._menu_jezyka
+        jezyk.clear()
+        menu.addMenu(jezyk)
         from . import jezyki
         biezacy = ustawienie('jezyk', '')
         for kod, nazwa in [('', translate('SurfaceStudio', 'Same as FreeCAD'))] + jezyki.dostepne_jezyki():
@@ -1593,6 +1987,8 @@ class Panel(QtWidgets.QDialog):
             akcja.triggered.connect(lambda _=False, k=kod: self.ustaw_jezyk(k))
         menu.addAction(translate('SurfaceStudio', 'Restore default settings')).triggered.connect(lambda: self.przywroc_domyslne())
         menu.addAction(translate('SurfaceStudio', 'Diagnostic report…')).triggered.connect(lambda: self.raport_diagnostyczny())
+        menu.addSeparator()
+        menu.addAction(tlumacz('Pełny opis ustawień…', 'Full settings guide…')).triggered.connect(self.przewodnik.pokaz_pelny)
 
     def ustaw_jezyk(self, kod):
         zapisz_ustawienie('jezyk', kod)
@@ -1623,6 +2019,9 @@ class Panel(QtWidgets.QDialog):
         if zrodlo is None or not hasattr(zrodlo, 'Shape'):
             return translate('SurfaceStudio', 'The source solid was deleted during the computation — the result was discarded.')
         try:
+            from .dostep import koniec_bryly
+            if koniec_bryly(zrodlo).Name != zrodlo.Name:
+                return tlumacz('Zmieniono końcową operację bryły podczas obliczeń. Ponów przeliczenie.', 'The Body tip changed during computation. Rebuild the relief.')
             teraz = obiekt.podpis_zrodla(ksztalt_globalny(zrodlo))
         except Exception:
             return translate('SurfaceStudio', 'The source solid cannot be read — the result was discarded.')
@@ -1670,13 +2069,14 @@ class Panel(QtWidgets.QDialog):
             obj = self._cel_reliefu(doc, etykieta)
             obj.Mesh = siatka
             self._zapisz_wlasciwosci(doc, obj)
+            if self.zrodlo:
+                obj.DostepDoScian = not self.ukryj_zrodlo
+                obiekt.zastosuj_aktywnosc(obj)
             doc.recompute()
             doc.commitTransaction()
         except Exception:
             doc.abortTransaction()
             raise
-        if self.zrodlo and self.ukryj_zrodlo and doc.getObject(self.zrodlo[0]):
-            doc.getObject(self.zrodlo[0]).ViewObject.hide()
         if self.pusty and App.ActiveDocument == doc:
             try:
                 Gui.activeDocument().activeView().fitAll()
@@ -1685,6 +2085,7 @@ class Panel(QtWidgets.QDialog):
         if self.ostatni:
             self.ostatni.cleanup()
         self.ostatni, self.tmp = self.tmp, None
+        self.ostatni_cel = (doc.Name, obj.Name, getattr(obj, 'PodpisZrodla', ''), getattr(obj, 'ScianyJSON', '')) if self.zrodlo else None
         self.status.setText(self._komunikat_sukcesu(siatka))
 
     def _cel_reliefu(self, doc, etykieta):
@@ -1702,7 +2103,7 @@ class Panel(QtWidgets.QDialog):
 
     def _zapisz_wlasciwosci(self, doc, obj):
         zrodlo = doc.getObject(self.zrodlo[0]) if self.zrodlo else None
-        zapisz_wlasciwosci(obj, self.parametry, zrodlo, self.wpisy, getattr(self, 'podpis_zrodla', ''))
+        zapisz_wlasciwosci(obj, self.parametry, zrodlo, self.wpisy, getattr(self, 'podpis_zrodla', ''), self.info)
 
     def _komunikat_sukcesu(self, siatka):
         tekst = translate('SurfaceStudio', 'Done: {0:,} triangles. The source was not changed.').format(siatka.CountFacets)
@@ -1721,6 +2122,18 @@ class Panel(QtWidgets.QDialog):
     def zapisz(self):
         if not self.ostatni:
             return
+        if self.ostatni_cel:
+            from .dostep import problem_eksportu
+            nazwa_doc, nazwa_obj, podpis, sciany = self.ostatni_cel
+            doc = App.listDocuments().get(nazwa_doc)
+            cel = doc.getObject(nazwa_obj) if doc else None
+            if cel is None or podpis != getattr(cel, 'PodpisZrodla', '') or sciany != getattr(cel, 'ScianyJSON', ''):
+                self.status.setText(tlumacz('Ostatni wynik nie odpowiada dokumentowi. Wybierz bieżący relief w drzewie.', 'The last result no longer matches the document. Select the current relief in the tree.'))
+                return
+            blad = problem_eksportu(cel)
+            if blad:
+                self.status.setText(blad)
+                return
         k = Path(self.ostatni.name)
         filtry = 'STL (*.stl)' + (';;3MF (*.3mf)' if (k / 'wynik.3mf').is_file() else '')
         nazwa, filtr = QtWidgets.QFileDialog.getSaveFileName(self, translate('SurfaceStudio', 'Save result'), 'SurfaceStudio', filtry)
@@ -1750,6 +2163,8 @@ class Panel(QtWidgets.QDialog):
         self.postep.hide()
 
     def closeEvent(self, zdarzenie):
+        if self.strona_struktur_obj is not None:
+            self.strona_struktur_obj.zamknij()
         self.timer.stop()
         self.wskazywanie.wylacz()
         self.usun_podglad()
@@ -1770,6 +2185,11 @@ class Panel(QtWidgets.QDialog):
             reliefy = [r for r in (znajdz_relief(self.wskazywanie.zrodlo),) if r is not None]
         if not reliefy:
             self.status.setText(translate('SurfaceStudio', 'Pick a textured face or select a relief in the tree to export it.'))
+            return
+        from .dostep import problem_eksportu
+        blad = problem_eksportu(reliefy[0])
+        if blad:
+            self.status.setText(blad)
             return
         nazwa, filtr = QtWidgets.QFileDialog.getSaveFileName(self, translate('SurfaceStudio', 'Export relief'), reliefy[0].Label, 'STL (*.stl);;3MF (*.3mf)')
         if not nazwa:
@@ -1799,14 +2219,53 @@ def zaplanuj_aktualizacje(relief):
 obiekt._planista = zaplanuj_aktualizacje
 
 
+class Dok(QtWidgets.QDockWidget):
+    """Natywny dok FreeCAD: przypinany po prawej, odpinany, przesuwany, ukrywany przy zmianie środowiska."""
+
+    def __init__(self, panel):
+        super().__init__('Surface Studio', Gui.getMainWindow())
+        self.setObjectName('SurfaceStudioPrecisionDock')   # nazwa jak w P11i: FreeCAD odtworzy położenie doku
+        self.setAllowedAreas(QtCore.Qt.DockWidgetArea.LeftDockWidgetArea | QtCore.Qt.DockWidgetArea.RightDockWidgetArea)
+        self.setFeatures(QtWidgets.QDockWidget.DockWidgetFeature.DockWidgetClosable
+                         | QtWidgets.QDockWidget.DockWidgetFeature.DockWidgetMovable
+                         | QtWidgets.QDockWidget.DockWidgetFeature.DockWidgetFloatable)
+        self.setWidget(panel)
+
+    def closeEvent(self, zdarzenie):
+        # Zamknięcie doku przerywa obliczenia tak jak zamknięcie panelu (wynik nie trafi do dokumentu).
+        if self.widget() is not None:
+            self.widget().close()
+        super().closeEvent(zdarzenie)
+
+
 def pokaz_panel():
+    """Panel w doku głównego okna (jeden na sesję); w testach bez okna głównego — samodzielny."""
     global PANEL
     if PANEL is None:
         PANEL = Panel()
-    PANEL.show()
-    PANEL.raise_()
-    PANEL.activateWindow()
+        okno = Gui.getMainWindow()
+        if okno is not None:
+            PANEL.dok = Dok(PANEL)
+            okno.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, PANEL.dok)
+            PANEL.dok.setFloating(False)
+            okno.resizeDocks([PANEL.dok], [380], QtCore.Qt.Orientation.Horizontal)
+    dok = getattr(PANEL, 'dok', None)
+    if dok is not None:
+        dok.show()
+        PANEL.show()
+        dok.raise_()
+    else:
+        PANEL.show()
+        PANEL.raise_()
     return PANEL
+
+
+def ukryj_panel():
+    """Zmiana środowiska pracy: dok znika, obliczenia i ustawienia zostają."""
+    if PANEL is None:
+        return
+    dok = getattr(PANEL, 'dok', None)
+    (dok or PANEL).hide()
 
 
 class Polecenie:
@@ -1824,6 +2283,8 @@ class Polecenie:
     def Activated(self):
         panel = pokaz_panel()
         if self.akcja:
+            if self.akcja not in ('tryb_bryla', 'tryb_scian') and panel.tryby.currentIndex() == panel.TRYB_STRUKTURY:
+                panel.tryby.setCurrentIndex(panel.TRYB_SCIANY)
             getattr(panel, self.akcja)()
 
     def IsActive(self):

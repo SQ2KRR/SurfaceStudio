@@ -1,17 +1,10 @@
-# Surface Studio 1.0.0
+# 1.2.0-rc.1 • 2026-12-12
 
-**First public milestone / Pierwsze wydanie publiczne**
+- W3: 182 patterns and modes; 22 pattern families; 21 new atlas ornaments. Precision 02 and W1 mesh validation optimisation retained.
+- W4: native source face selection below the relief, explicit Body tip rebuild, panel export guards. Preserved document identifiers; new view flag added without changing old documents automatically.
+- 108 supplementary source strings in 13 language dictionaries, with Portuguese Portugal/Brazil sharing the new terminology. Together with existing Qt catalogues and Polish dictionaries this covers the 204 pattern/family labels across all 16 language variants. Main new navigation labels and W4 statuses (PL/EN). English fallback for untranslated specialist texts.
+- No converted font files shipped; MIT and separate third-party notices.
+- Local checks: 6/6 W3 methods, including 28 geometry cases; 5/5 RC methods (catalogues, format placeholders, language fallback, W4 source-state logic using test doubles and version). No new native GUI acceptance or print test in this build. Existing W4 FreeCAD 1.0 tests do not certify the full RC package.
+- Known limits: no separate placement modes for atlas medallions/borders; optical and bionic reliefs do not guarantee optical/material function. No automatic dependency installation. Maintainer contact still needs confirmation before submission to an official add-on index.
 
-A FreeCAD workbench for real 3D surface structures: 100 built-in patterns, exact knurling on supported flat and cylindrical faces, masks and zones, linked mesh reliefs, and STL/3MF export. Heavy calculations run in a separate process. MIT licence, offline operation.
-
-Środowisko robocze FreeCAD do rzeczywistych struktur przestrzennych: 100 wzorów, dokładne moletowanie obsługiwanych ścian płaskich i walcowych, maski, strefy, powiązany relief i eksport STL/3MF. Główne obliczenia w osobnym procesie. Licencja MIT, praca offline.
-
-## Installation / Instalacja
-
-Download `SurfaceStudio_1.0.0.zip`, extract the `SurfaceStudio` folder into the FreeCAD user `Mod` directory and restart FreeCAD. / Pobierz ZIP, wypakuj katalog `SurfaceStudio` do katalogu użytkownika `Mod` i uruchom ponownie FreeCAD.
-
-## Notes / Uwagi
-
-Tested in practical use on Windows with FreeCAD 26.3. Other versions and platforms, experimental freeform surfaces and partial translations need feedback. The relief is a mesh; edit the original solid and regenerate. Check actual pitch and slicer output. / Próby praktyczne Windows i FreeCAD 26.3. Inne platformy, starsze wersje, powierzchnie eksperymentalne i częściowe tłumaczenia wymagają dalszych prób. Relief to siatka — edytuj bryłę źródłową i aktualizuj relief. Sprawdzaj uzyskaną podziałkę oraz wynik w slicerze.
-
-Source code: MIT. See README and known limitations. / Kod MIT. Szczegóły w README oraz znanych ograniczeniach.
+**PL:** Wydanie kandydujące, nie stabilne. Zachowano wszystkie wzory i kokpit Precision 02, dodano W4 i uzupełnienia językowe. Brak pełnego odbioru RC w FreeCAD i niezależnej kontroli wszystkich tłumaczeń.

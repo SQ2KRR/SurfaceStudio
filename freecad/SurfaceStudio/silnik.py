@@ -8,10 +8,18 @@ import sys
 import os
 from pathlib import Path
 
-try:
+if not __package__:
+    # Proces roboczy: katalog dodatku zawsze pierwszy na sys.path. Python uruchomiony z -P,
+    # z plikiem ._pth lub PYTHONSAFEPATH nie dodaje katalogu skryptu, a inicjalizacja FreeCAD
+    # wstawia na początek katalogi innych dodatków — moduł o tej samej nazwie nie może podmienić naszego.
+    _KATALOG = os.path.dirname(os.path.abspath(__file__))
+    if sys.path[:1] != [_KATALOG]:
+        sys.path.insert(0, _KATALOG)
+
+if __package__:
     from . import wzory, moletowanie, postep, domkniecia
     from .komunikaty import Blad, PrzekroczonyLimit, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     import wzory, moletowanie, postep, domkniecia
     from komunikaty import Blad, PrzekroczonyLimit, QT_TRANSLATE_NOOP
 WZORY = wzory.WZORY
@@ -83,10 +91,17 @@ def parametry(d):
     p['skos']=float(p['skos']); p['mieszanie']=float(p['mieszanie']); p['ziarno']=int(p['ziarno'])
     parametry_moletu(p)
     if 'rownanie' in (p['wzor'],p['wzor2']): wzory.kompiluj(p.get('rownanie',''))
-    try: from . import maski
-    except ImportError: import maski
+    if __package__: from . import maski
+    else: import maski
     maski.sprawdz(p)
-    if 'mapa' in (p['wzor'],p['wzor2']):
+    obraz=wzory.wzory_p12.OBRAZ_SCIANA
+    if obraz in (p['wzor'],p['wzor2']):
+        if not p.get('mapa'): raise Blad(QT_TRANSLATE_NOOP('SurfaceStudio', 'Choose an image for the pattern “Image over the whole face”.'))
+        # Ustawienia obrazu sprowadzamy do zakresu zamiast przerywać pracę (zasada autora).
+        p['obraz_wypelnienie']=min(max(float(p.get('obraz_wypelnienie',90)),5.),100.)
+        p['obraz_obrot']=int(round(float(p.get('obraz_obrot',0))/90.))%4*90
+        p['obraz_lustro']=bool(p.get('obraz_lustro',False))
+    if 'mapa' in (p['wzor'],p['wzor2']) or obraz in (p['wzor'],p['wzor2']):
         w,h,d=p.get('mapa',(0,0,[]))
         if not (type(w)==type(h)==int and 2<=w<=256 and 2<=h<=256 and len(d)==w*h and all(isinstance(a,(int,float)) and 0<=a<=1 for a in d)): raise Blad(QT_TRANSLATE_NOOP('SurfaceStudio', 'Invalid height map.'))
     return p
@@ -164,7 +179,12 @@ def generuj(d,info=None):
         # Nawet bez marginesu krawędź końcowa jest gładka: szczelne zamknięcie.
         pas=max(marg,krok)
         maska=wygladz(odleglosc/pas)
+        if obraz:
+            # Obraz raz na całą powierzchnię bryły (dla walca: rozwinięcie obwodu).
+            return amp*maska*wzory.wzory_p12.obraz_w_kaflu(p_obrazu,i/nx,j/ny)
         return amp*maska*wzory.relief(u,v,p,okresy if walec else 0,j/ny)
+    obraz=p['wzor']==wzory.wzory_p12.OBRAZ_SCIANA
+    p_obrazu=dict(p,_rozmiar_uv=(math.pi*x if walec else x,y))
     tg=math.tan(math.radians(p['pochylenie']))
     if walec:
         prom=x/2; wew=p['otwor']/2
@@ -226,10 +246,13 @@ def generuj_obrotowa(p):
     amp=p['amplituda']*(-1 if p['kierunek']=='wklesly' else 1); pas=max(p['margines'],krok)
     cos=[math.cos(TAU*i/nx) for i in range(nx)]; sin=[math.sin(TAU*i/nx) for i in range(nx)]
     tg=math.tan(math.radians(p['pochylenie']))
+    obraz=p['wzor']==wzory.wzory_p12.OBRAZ_SCIANA
+    p_obrazu=dict(p,_rozmiar_uv=(math.pi*(r+rt),y))
     def ring(j):
         t=j/ny; mask=wygladz(min(t,1-t)*y/pas); wynik=[]
         for i in range(nx):
-            h=amp*mask*wzory.relief(i*okresy/nx,t*y/pod,p,okresy,t)
+            if obraz: h=amp*mask*wzory.wzory_p12.obraz_w_kaflu(p_obrazu,i/nx,t)
+            else: h=amp*mask*wzory.relief(i*okresy/nx,t*y/pod,p,okresy,t)
             if kula:
                 kat=math.pi*(t-.5); prom=(r+h)*math.cos(kat); z=r+(r+h)*math.sin(kat)
             else: prom=r+(rt-r)*t+h; z=t*y
@@ -267,9 +290,9 @@ def zapis_stl(d, sciezka, info=None):
         if tmp.exists(): tmp.unlink()
 
 def generuj_import(d,info=None):
-    try:
+    if __package__:
         from . import siatka
-    except ImportError:
+    else:
         import siatka
     if 'brep' in d:
         import geometria_cad
@@ -292,8 +315,8 @@ def wczytaj_stl(sciezka):
 
 def kontrola_przeciec(sciezka):
     """Globalny test samoprzecięć gotowego pliku; błąd przerywa import do FreeCAD."""
-    try: from . import walidacja
-    except ImportError: import walidacja
+    if __package__: from . import walidacja
+    else: import walidacja
     postep.raportuj(QT_TRANSLATE_NOOP('SurfaceStudio', 'self-intersection check'),0.)
     punkty,trojkaty=wczytaj_stl(sciezka)
     pary=walidacja.samoprzeciecia(punkty,trojkaty,raport=lambda u: postep.raportuj(QT_TRANSLATE_NOOP('SurfaceStudio', 'self-intersection check'),u))
@@ -310,8 +333,8 @@ def praca(sciezka_json,sciezka_stl):
     if p.get('kontrola_przeciec'): kontrola_przeciec(sciezka_stl)
     if p.get('eksport_3mf'):
         postep.raportuj(QT_TRANSLATE_NOOP('SurfaceStudio', '3MF export'),0.)
-        try: from . import eksport
-        except ImportError: import eksport
+        if __package__: from . import eksport
+        else: import eksport
         eksport.stl_do_3mf(sciezka_stl,str(Path(sciezka_stl).with_suffix('.3mf')))
     return dict(info,trojkaty=n)
 
@@ -325,6 +348,10 @@ def glowna():
         # Pełny ślad trafia do okna błędu w panelu; ostatni wiersz to komunikat (JSON do tłumaczenia).
         import traceback
         traceback.print_exc(file=sys.stderr)
+        if isinstance(e, ImportError):
+            # Rozstrzyga zgłoszenia „No module named …”: skąd naprawdę ładowano moduły.
+            print('Surface Studio worker: ' + os.path.abspath(__file__), file=sys.stderr)
+            print('sys.path[:8] = ' + repr(sys.path[:8]), file=sys.stderr)
         komunikat(e); sys.exit(1)
 
 def komunikat(e):

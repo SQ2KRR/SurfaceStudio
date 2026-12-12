@@ -1,0 +1,6 @@
+# Wariant wydajnościowy W1 — 11 grudnia 2026
+Baza: dostarczony przez autora ZIP 1.2.0-beta.3. Zachowano wszystkie 155 wzorów, kokpit Precision 02 Kaliber, czcionki, diagnostykę, metadane oraz generatory. Zmiana algorytmiczna ograniczona do walidacja.py: konserwatywny filtr rozłącznych rzutów przed istniejącym dokładnym testem samoprzecięć. Ścieżka bez NumPy pozostaje bez zmian. Nie obniżono dokładności siatki ani nie wyłączono kontroli.
+
+Mediany trzech pomiarów kontroli tego samego STL (lokalny Linux, płytki 20×20×3 mm, P=7, h=0,5, krok maksymalny 0,25 mm): romby 13758 trójkątów 0,213→0,115 s; rozeta giloszowa 107628 trójkątów 2,891→1,152 s; meander 13758 trójkątów 0,426→0,133 s. Nie są to czasy FreeCAD na komputerze autora. Próba na walcu nie zakończyła się przed limitem narzędzia; nie deklarujemy poprawy na tym modelu.
+
+7/7 celowanych testów lokalnych, w tym 20000 losowych par (część współpłaszczyznowa i przesunięta o 10^6), bliski styk, porównanie wszystkich raportowanych przecięć na czterech wygenerowanych płytkach, istniejące testy wykrywania kolizji (NumPy i bez), płaskiego reliefu z podcięciem i dna. Nie jest to pełna regresja P12, której testy źródłowe nie były w dostarczonej paczce. Brak lokalnego FreeCAD/PySide. Wymaga próby na docelowym komputerze.

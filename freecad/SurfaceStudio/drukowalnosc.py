@@ -5,10 +5,10 @@
 Progi to proponowane wartości startowe do prób, nie normy. Właściwe
 wartości trzeba potwierdzić wydrukiem próbek dla danej drukarki i materiału.
 """
-try:
+if __package__:
     from . import moletowanie, wzory
     from .komunikaty import Komunikat, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     import moletowanie
     import wzory
     from komunikaty import Komunikat, QT_TRANSLATE_NOOP

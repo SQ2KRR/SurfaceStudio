@@ -3,13 +3,25 @@
 """Przygotowanie ścian BREP w procesie obliczeniowym FreeCAD (bez GUI)."""
 import importlib,os,sys
 from pathlib import Path
-try:
+if __package__:
     from .komunikaty import Blad, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     from komunikaty import Blad, QT_TRANSLATE_NOOP
 _UCHWYTY=[]
 
 def wektor(v): return [v.x,v.y,v.z]
+
+def przypnij_katalog():
+    """Katalog dodatku z powrotem na początek sys.path.
+
+    Inicjalizacja FreeCAD wstawia na sys.path[0] katalogi wszystkich dodatków (z package.xml).
+    Moduły ładowane później (podzial_np, eksport) oraz procesy potomne obliczeń równoległych
+    dziedziczą tę listę — obcy plik o tej samej nazwie nie może zastąpić modułu Surface Studio."""
+    katalog = str(Path(__file__).resolve().parent)
+    while katalog in sys.path:
+        sys.path.remove(katalog)
+    sys.path.insert(0, katalog)
+
 
 def importuj(p):
     if list(sys.version_info[:2])!=p['wersja_python']:
@@ -23,6 +35,7 @@ def importuj(p):
     try:
         importlib.import_module('FreeCAD')  # Part wymaga wcześniej załadowanego modułu FreeCAD
         import Part
+        przypnij_katalog()
     except Exception as e:
         # Każdy błąd ładowania FreeCAD (nie tylko ImportError) opisujemy wprost — ślad i tak trafia do panelu.
         raise Blad(QT_TRANSLATE_NOOP('SurfaceStudio', 'Cannot load the FreeCAD libraries in the computation process. Select a compatible interpreter or use the explicit compatibility mode in the panel. {0}'), e) from e

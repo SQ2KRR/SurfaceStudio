@@ -11,9 +11,9 @@ import json
 import os
 from pathlib import Path
 
-try:
+if __package__:
     from .komunikaty import Blad, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     from komunikaty import Blad, QT_TRANSLATE_NOOP
 
 FORMAT = 'SurfaceStudio-zestawy'

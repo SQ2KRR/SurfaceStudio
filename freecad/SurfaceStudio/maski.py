@@ -9,10 +9,10 @@ drugi wzór (płynne przejście). Wszystko liczone w procesie roboczym, bez Qt i
 import math as m
 from collections import defaultdict
 
-try:
+if __package__:
     from . import wzory
     from .komunikaty import Blad, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     import wzory
     from komunikaty import Blad, QT_TRANSLATE_NOOP
 
@@ -218,6 +218,10 @@ def wartosc_stref(strefy, un, vn):
 
 def wysokosc(u, v, p, okres, vn, un, t_maski):
     """Wysokość względna (w jednostkach amplitudy p) z uwzględnieniem stref i maski."""
+    if p.get('wzor') == wzory.wzory_p12.OBRAZ_SCIANA and p.get('mapa') and not p.get('strefy'):
+        # Obraz raz na całą ścianę: współrzędne znormalizowane ściany, proporcje obrazu zachowane.
+        h = wzory.wzory_p12.obraz_w_kaflu(p, un, vn)
+        return h * t_maski if t_maski is not None else h
     if p.get('strefy'):
         h = 0.
         for s, waga in wartosc_stref(p['strefy'], un, vn):

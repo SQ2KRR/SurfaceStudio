@@ -4,10 +4,10 @@
 import ast
 import math as m
 import functools
-try:
+if __package__:
     from . import moletowanie
     from .komunikaty import Blad, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     import moletowanie
     from komunikaty import Blad, QT_TRANSLATE_NOOP
 TAU=m.tau
@@ -80,7 +80,8 @@ def przetworz_mape(w,h,dane,odwroc=False,gamma=1.,promien=0):
         d=[(d[((y-1)%h)*w+x]+d[y*w+x]+d[((y+1)%h)*w+x])/3 for y in range(h) for x in range(w)]
     lo,hi=min(d),max(d)
     d=[((x-lo)/(hi-lo) if hi>lo else .5)**gamma for x in d]
-    return [w,h,[1-x for x in d] if odwroc else d]
+    # 4 miejsca po przecinku: wynik zapisywany w FCStd (ScianyJSON), a dalsze cyfry nic nie wnoszą.
+    return [w,h,[round(1-x,4) for x in d] if odwroc else [round(x,4) for x in d]]
 
 FUNKCJE={'sin':m.sin,'cos':m.cos,'tan':m.tan,'sqrt':m.sqrt,'abs':abs,'min':min,'max':max,'tanh':m.tanh,'floor':m.floor,'ceil':m.ceil,'exp':m.exp,'log':m.log}
 @functools.lru_cache(maxsize=16)
@@ -355,10 +356,114 @@ def relief(u,v,p,okres=0,proporcja=.5):
 
 # ---------------------------------------------------------------- biblioteka faktur użytkowych
 # Import na końcu: moduł korzysta z funkcji pomocniczych zdefiniowanych powyżej.
-try:
+if __package__:
     from . import wzory_dodatkowe
-except ImportError:
+else:
     import wzory_dodatkowe
 FUNKCJE_WZOROW={**DRUK3D,**wzory_dodatkowe.FUNKCJE}
 _wlasne=KATALOG.pop('Custom'); KATALOG.update(wzory_dodatkowe.KATALOG); KATALOG['Custom']=_wlasne
 WZORY=tuple(k for grupa in KATALOG.values() for k,_ in grupa)
+
+# P11g: oryginalne ornamenty inspirowane glifami Majów.
+if __package__:
+    from . import wzory_majow
+else:
+    import wzory_majow
+FUNKCJE_WZOROW.update(wzory_majow.FUNKCJE)
+_wlasne=KATALOG.pop('Custom')
+KATALOG[QT_TRANSLATE_NOOP("SurfaceStudio",'Maya-inspired glyph reliefs')]=[
+    ('majowie_maska',QT_TRANSLATE_NOOP("SurfaceStudio",'Maya-inspired mask')),
+    ('majowie_schody',QT_TRANSLATE_NOOP("SurfaceStudio",'Maya-inspired temple')),
+    ('majowie_meander',QT_TRANSLATE_NOOP("SurfaceStudio",'Maya-inspired scroll')),
+    ('majowie_wezowy',QT_TRANSLATE_NOOP("SurfaceStudio",'Maya-inspired serpent')),
+    ('majowie_stela',QT_TRANSLATE_NOOP("SurfaceStudio",'Maya-inspired stela')),
+    ('majowie_sloneczny',QT_TRANSLATE_NOOP("SurfaceStudio",'Maya-inspired sun'))
+]
+KATALOG['Custom']=_wlasne
+WZORY=tuple(k for grupa in KATALOG.values() for k,_ in grupa)
+PROBKI.update({k:48 for k,_ in wzory_majow.NAZWY})
+OKRESY_PODGLADU.update({k:1 for k,_ in wzory_majow.NAZWY})
+
+# P11i: dalsze ornamenty, zachowane wcześniejsze identyfikatory i funkcje.
+if __package__:
+    from . import wzory_ornamenty
+else:
+    import wzory_ornamenty
+FUNKCJE_WZOROW.update(wzory_ornamenty.FUNKCJE)
+_wlasne=KATALOG.pop('Custom')
+KATALOG[wzory_majow.KATEGORIA]=[(k,'Maya-inspired geometric frieze' if k=='majowie_wezowy' else n)
+                                 for k,n in KATALOG[wzory_majow.KATEGORIA]]
+for grupa,pozycje in wzory_ornamenty.KATEGORIE.items():
+    KATALOG.setdefault(grupa,[]).extend((k,en) for k,en,pl,proby in pozycje)
+KATALOG['Custom']=_wlasne
+WZORY=tuple(k for grupa in KATALOG.values() for k,_ in grupa)
+PROBKI.update(wzory_ornamenty.PROBKI)
+OKRESY_PODGLADU.update({k:1 for k in wzory_ornamenty.NAZWY})
+
+# P11m: nowy kod regularnego plastra, historyczna geometria bez zmian.
+if __package__:
+    from . import wzory_p11m
+else:
+    import wzory_p11m
+FUNKCJE_WZOROW.update(wzory_p11m.FUNKCJE)
+_g=KATALOG['Geometric']
+_i=next(i for i,(k,n) in enumerate(_g) if k=='szesciokaty')
+_g[_i:_i+1]=[(wzory_p11m.PLASTER,'Regular honeycomb'),('szesciokaty','Legacy honeycomb')]
+for _g,_w in wzory_p11m.KATALOG.items():
+    KATALOG[_g].extend((k,en) for k,en,pl in _w)
+WZORY=tuple(k for grupa in KATALOG.values() for k,_ in grupa)
+PROBKI.update(wzory_p11m.PROBKI)
+OKRESY_PODGLADU.update({k:1 for k in wzory_p11m.NAZWY})
+OKRESY_PODGLADU[wzory_p11m.PLASTER]=3
+
+# P12: sploty tkackie, węzły celtyckie z nad/pod, klasyczne ornamenty, obraz na całą ścianę.
+if __package__:
+    from . import wzory_p12
+else:
+    import wzory_p12
+FUNKCJE_WZOROW.update(wzory_p12.FUNKCJE)
+_wlasne=KATALOG.pop('Custom')
+for _g,_w in wzory_p12.KATALOG.items():
+    if _g==wzory_p12.WLASNE:
+        _wlasne=_wlasne+[(k,en) for k,en,pl,n,o in _w]
+    else:
+        KATALOG.setdefault(_g,[]).extend((k,en) for k,en,pl,n,o in _w)
+KATALOG['Custom']=_wlasne
+WZORY=tuple(k for grupa in KATALOG.values() for k,_ in grupa)
+PROBKI.update(wzory_p12.PROBKI)
+OKRESY_PODGLADU.update(wzory_p12.OKRESY_PODGLADU)
+# Obraz na ścianie: rozdzielczość wynika z obrazu, nie z podziałki — krok siatki ustala użytkownik.
+PROBKI[wzory_p12.OBRAZ_SCIANA]=1
+
+# Wzory, których układ zależy od ziarna losowego — tylko dla nich panel pokazuje pole „Ziarno”.
+# Zbiór sprawdza test (porównanie wyników dla dwóch ziaren); nowy wzór losowy dopisz tutaj.
+LOSOWE=frozenset({'voronoi','voronoi_komorki','perlin','fraktal','turing','szum_falowy','skora','kora','drewno','mlotek',
+    'koral','kamienie','truchet','waz','krokodyl','bydleca','strus','jaszczurka','trawa','lisc','liscie','pumeks',
+    'cegla_wozowkowa','cegla_polska','cegla_angielska','cegla_krzyzowa','cegla_stosowa','kostka_granitowa',
+    'plyty_chodnikowe','kamien_dziki','tynk_baranek','deski','dzins','sztruks','aluminium_szlifowane','piaskowanie'})|wzory_p12.LOSOWE
+
+# W2: nowe wzory, bez zmian dotychczasowych kodów i ustawień.
+if __package__:
+    from . import wzory_p12_w2
+else:
+    import wzory_p12_w2
+FUNKCJE_WZOROW.update(wzory_p12_w2.FUNKCJE)
+for _g,_w in wzory_p12_w2.KATALOG.items():
+    KATALOG[_g].extend((k,en) for k,en,pl,n,o in _w)
+WZORY=tuple(k for grupa in KATALOG.values() for k,_ in grupa)
+PROBKI.update(wzory_p12_w2.PROBKI)
+OKRESY_PODGLADU.update(wzory_p12_w2.OKRESY_PODGLADU)
+
+# W3: siedem rodzin atlasu A01. Dotychczasowe identyfikatory pozostają bez zmian.
+if __package__:
+    from . import wzory_p12_w3
+else:
+    import wzory_p12_w3
+FUNKCJE_WZOROW.update(wzory_p12_w3.FUNKCJE)
+_wlasne=KATALOG.pop('Custom')
+for _g,_w in wzory_p12_w3.KATALOG.items():
+    KATALOG[_g]=[(k,en) for k,en,pl in _w]
+KATALOG['Custom']=_wlasne
+WZORY=tuple(k for grupa in KATALOG.values() for k,_ in grupa)
+PROBKI.update(wzory_p12_w3.PROBKI)
+OKRESY_PODGLADU.update(wzory_p12_w3.OKRESY_PODGLADU)

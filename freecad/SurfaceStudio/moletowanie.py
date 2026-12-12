@@ -17,10 +17,10 @@ import math as m
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 
-try:
+if __package__:
     from . import walidacja, domkniecia, postep
     from .komunikaty import Blad, PrzekroczonyLimit, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     import walidacja, domkniecia, postep
     from komunikaty import Blad, PrzekroczonyLimit, QT_TRANSLATE_NOOP
 

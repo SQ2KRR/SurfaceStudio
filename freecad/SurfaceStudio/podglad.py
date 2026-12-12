@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: MIT
 # SPDX-FileNotice: Part of the Surface Studio addon.
 """Podgląd 2D faktycznej funkcji wysokości, generowany poza GUI."""
-import json,sys,math
+import json,sys,math,os
 from pathlib import Path
+# Proces podglądu: własny katalog pierwszy na sys.path (jak w silnik.py); import w GUI niczego nie zmienia.
+if not __package__:
+    _KATALOG=os.path.dirname(os.path.abspath(__file__))
+    if sys.path[:1]!=[_KATALOG]: sys.path.insert(0,_KATALOG)
 import wzory
 
 def obraz(p,sciezka,n=96):

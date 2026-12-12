@@ -8,9 +8,9 @@ lista punktów (x, y, z) oraz lista trójkątów (a, b, c) lub (a, b, c, znaczni
 import math as m
 from collections import defaultdict
 
-try:
+if __package__:
     from .komunikaty import Blad, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     from komunikaty import Blad, QT_TRANSLATE_NOOP
 
 BLAD_TOPOLOGII = QT_TRANSLATE_NOOP('SurfaceStudio', 'The source or resulting mesh is not closed and consistently oriented. Operation stopped; the source was kept.')
@@ -126,7 +126,44 @@ def _kandydaci_numpy(punkty, trojkaty, raport=None, blok=4000):
         wspolne = (T[I][:, :, None] == T[J][:, None, :]).any(axis=(1, 2))
         I, J = I[~wspolne], J[~wspolne]
         maska = _po_obu_stronach(np, V, N, D, I, J) & _po_obu_stronach(np, V, N, D, J, I)
+        I, J = I[maska], J[maska]
+        # Dalsze odrzucanie par wyłącznie na podstawie rozłącznych rzutów.
+        # Dokładny test oraz jego tolerancje pozostają bez zmian.
+        maska = _nakladaja_sie_rzuty(np, V, N, I, J)
         wynik.extend(zip(I[maska].tolist(), J[maska].tolist()))
+    return wynik
+
+
+def _nakladaja_sie_rzuty(np, V, N, I, J):
+    """Konserwatywny filtr: rozłączne rzuty dowodzą braku przecięcia.
+
+    Osie leżą w płaszczyznach trójkątów, prostopadle do ich krawędzi.
+    Obliczenia w układzie lokalnym i zapas numeryczny chronią pary bliskie styku.
+    Nie zastępuje testu dokładnego; nie zmienia siatki ani limitu.
+    """
+    wynik = np.ones(len(I), dtype=bool)
+    for start in range(0, len(I), 16384):
+        koniec = min(start + 16384, len(I))
+        a, b = I[start:koniec], J[start:koniec]
+        poczatek = V[a, :1, :]
+        A, B = V[a] - poczatek, V[b] - poczatek
+        # Zapas skalowany także przez współrzędne globalne (utrata cyfr przy odejmowaniu).
+        tol = 1e-10 * np.maximum(1., np.maximum(np.abs(V[a]).max(axis=(1, 2)),
+                                               np.abs(V[b]).max(axis=(1, 2))))
+        aktywne = np.arange(len(a))
+        for K, n in ((A, N[a]), (B, N[b])):
+            for i in range(3):
+                if not len(aktywne): break
+                os = np.cross(n[aktywne], K[aktywne, (i+1)%3] - K[aktywne, i])
+                dl = np.linalg.norm(os, axis=1)
+                ra = np.einsum('kvj,kj->kv', A[aktywne], os)
+                rb = np.einsum('kvj,kj->kv', B[aktywne], os)
+                prog = tol[aktywne] * dl
+                rozlaczne = (ra.max(axis=1) + prog < rb.min(axis=1)) | (rb.max(axis=1) + prog < ra.min(axis=1))
+                # Zerowa lub nieoznaczona oś nie stanowi dowodu rozłączności.
+                rozlaczne &= (dl > 1e-15) & np.isfinite(dl)
+                wynik[start + aktywne[rozlaczne]] = False
+                aktywne = aktywne[~rozlaczne]
     return wynik
 
 

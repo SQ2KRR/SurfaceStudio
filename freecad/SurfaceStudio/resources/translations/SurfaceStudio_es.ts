@@ -4,48 +4,53 @@
 <context>
     <name>App::Property</name>
     <message>
-        <location filename="../../obiekt.py" line="221"/>
+        <location filename="../../obiekt.py" line="277"/>
         <source>Solid whose faces carry the relief</source>
         <translation>Sólido cuyas caras llevan el relieve</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="222"/>
+        <location filename="../../obiekt.py" line="278"/>
         <source>Pattern and parameters of each face (JSON)</source>
         <translation>Patrón y parámetros de cada cara (JSON)</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="223"/>
+        <location filename="../../obiekt.py" line="279"/>
         <source>Last used settings (JSON)</source>
         <translation>Últimos ajustes usados (JSON)</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="224"/>
+        <location filename="../../obiekt.py" line="280"/>
         <source>Add-on version that created the mesh</source>
         <translation>Versión del complemento que creó la malla</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="225"/>
+        <location filename="../../obiekt.py" line="281"/>
         <source>Hash of the solid geometry at generation time</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="226"/>
+        <location filename="../../obiekt.py" line="282"/>
         <source>The solid has changed since the last generation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="227"/>
+        <location filename="../../obiekt.py" line="283"/>
         <source>Last update message</source>
         <translation>Último mensaje de actualización</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="228"/>
+        <location filename="../../obiekt.py" line="284"/>
         <source>Recompute the relief automatically (in the background) after the solid changes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="229"/>
+        <location filename="../../obiekt.py" line="285"/>
         <source>Show the relief instead of the source solid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../obiekt.py" line="287"/>
+        <source>Surface description for drawings (JSON): requested and applied values</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -137,22 +142,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../geometria_cad.py" line="16"/>
+        <location filename="../../geometria_cad.py" line="28"/>
         <source>The interpreter must have the same Python version as FreeCAD. Select the interpreter shipped with FreeCAD.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../geometria_cad.py" line="28"/>
+        <location filename="../../geometria_cad.py" line="41"/>
         <source>Cannot load the FreeCAD libraries in the computation process. Select a compatible interpreter or use the explicit compatibility mode in the panel. {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../geometria_cad.py" line="84"/>
+        <location filename="../../geometria_cad.py" line="97"/>
         <source>The source must be a single valid closed solid.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../geometria_cad.py" line="100"/>
+        <location filename="../../geometria_cad.py" line="113"/>
         <location filename="../../siatka.py" line="46"/>
         <source>Source mesh too large.</source>
         <translation type="unfinished"></translation>
@@ -290,7 +295,7 @@
     </message>
     <message>
         <location filename="../../moletowanie.py" line="365"/>
-        <location filename="../../silnik.py" line="105"/>
+        <location filename="../../silnik.py" line="120"/>
         <source>Knurl helix angle: 1–60°.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -340,64 +345,65 @@
         <translation>comprobación de topología</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="138"/>
+        <location filename="../../obiekt.py" line="181"/>
         <source>The source face does not exist: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="151"/>
+        <location filename="../../obiekt.py" line="198"/>
+        <location filename="../../obiekt.py" line="207"/>
         <source>After the solid was changed, face {0} cannot be identified unambiguously ({1} similar). Select this face again and apply the pattern.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="209"/>
+        <location filename="../../obiekt.py" line="265"/>
         <source>After the change, face {0} and another one point to the same surface {1}. Select the faces again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="290"/>
+        <location filename="../../obiekt.py" line="348"/>
         <source>No source solid</source>
         <translation>Sin sólido de origen</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="295"/>
+        <location filename="../../obiekt.py" line="353"/>
         <source>Cannot read the solid: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="297"/>
+        <location filename="../../obiekt.py" line="355"/>
         <source>Solid changed — the relief needs an update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="298"/>
-        <location filename="../../zadanie.py" line="89"/>
+        <location filename="../../obiekt.py" line="356"/>
+        <location filename="../../zadanie.py" line="177"/>
         <source>Up to date</source>
         <translation>Actualizado</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="385"/>
+        <location filename="../../obiekt.py" line="443"/>
         <source>Edit relief</source>
         <translation>Editar relieve</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="386"/>
-        <location filename="../../surface_panel.py" line="1840"/>
+        <location filename="../../obiekt.py" line="444"/>
+        <location filename="../../surface_panel.py" line="2208"/>
         <source>Update relief</source>
         <translation>Actualizar relieve</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="387"/>
+        <location filename="../../obiekt.py" line="445"/>
         <source>Show source solid</source>
         <translation>Mostrar sólido de origen</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="387"/>
+        <location filename="../../obiekt.py" line="445"/>
         <source>Show relief</source>
         <translation>Mostrar relieve</translation>
     </message>
     <message>
-        <location filename="../../obiekt.py" line="408"/>
+        <location filename="../../obiekt.py" line="466"/>
         <source>Surface Studio — toggle relief</source>
         <translation>Surface Studio — alternar relieve</translation>
     </message>
@@ -409,7 +415,7 @@
     </message>
     <message>
         <location filename="../../podzial_np.py" line="164"/>
-        <location filename="../../siatka.py" line="156"/>
+        <location filename="../../siatka.py" line="160"/>
         <source>The required resolution was not reached.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -949,1267 +955,1142 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="175"/>
+        <location filename="../../siatka.py" line="179"/>
         <source>Unsupported surface type: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="177"/>
+        <location filename="../../siatka.py" line="181"/>
         <source>For an existing solid, set the allowed depth explicitly. The wall thickness is unknown.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="211"/>
+        <location filename="../../siatka.py" line="215"/>
         <source>Invalid radius.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="224"/>
+        <location filename="../../siatka.py" line="228"/>
         <source>Conical face without a circumference.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="268"/>
+        <location filename="../../siatka.py" line="272"/>
         <source>This surface needs the FreeCAD libraries in the computation process (compatibility mode does not support it).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="356"/>
-        <location filename="../../silnik.py" line="143"/>
+        <location filename="../../siatka.py" line="360"/>
+        <location filename="../../silnik.py" line="158"/>
         <source>exact knurl</source>
         <translation>moleteado exacto</translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="445"/>
+        <location filename="../../siatka.py" line="454"/>
         <source>reading the face</source>
         <translation>lectura de la cara</translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="448"/>
+        <location filename="../../siatka.py" line="457"/>
         <source>A face refers to a non-existent parameter set.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="451"/>
+        <location filename="../../siatka.py" line="460"/>
         <source>mesh subdivision</source>
         <translation>subdivisión de la malla</translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="455"/>
+        <location filename="../../siatka.py" line="464"/>
         <source>No face selected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="469"/>
+        <location filename="../../siatka.py" line="478"/>
         <source>The selected face must have a boundary separating it from the other faces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="491"/>
-        <location filename="../../silnik.py" line="184"/>
-        <location filename="../../silnik.py" line="208"/>
-        <location filename="../../silnik.py" line="243"/>
+        <location filename="../../siatka.py" line="500"/>
+        <location filename="../../silnik.py" line="204"/>
+        <location filename="../../silnik.py" line="228"/>
+        <location filename="../../silnik.py" line="266"/>
         <source>relief</source>
         <translation>relieve</translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="516"/>
+        <location filename="../../siatka.py" line="530"/>
         <source>checking</source>
         <translation>comprobación</translation>
     </message>
     <message>
-        <location filename="../../siatka.py" line="526"/>
+        <location filename="../../siatka.py" line="540"/>
         <source>The relief flipped a triangle; reduce the height or the lean.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="66"/>
+        <location filename="../../silnik.py" line="74"/>
         <source>Unknown shape or pattern.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="67"/>
+        <location filename="../../silnik.py" line="75"/>
         <source>Unknown relief direction.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="70"/>
-        <location filename="../../silnik.py" line="98"/>
-        <location filename="../../silnik.py" line="102"/>
+        <location filename="../../silnik.py" line="78"/>
+        <location filename="../../silnik.py" line="113"/>
+        <location filename="../../silnik.py" line="117"/>
         <source>Parameter is not finite: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="71"/>
+        <location filename="../../silnik.py" line="79"/>
         <source>Parameters out of the allowed range.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="72"/>
+        <location filename="../../silnik.py" line="80"/>
         <source>Negative hole diameter.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="73"/>
+        <location filename="../../silnik.py" line="81"/>
         <source>The hole must be smaller than the cylinder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="75"/>
+        <location filename="../../silnik.py" line="83"/>
         <source>The wall would be too thin after applying the relief.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="77"/>
+        <location filename="../../silnik.py" line="85"/>
         <source>Top diameter of the truncated cone: 0.8–300 mm.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="78"/>
+        <location filename="../../silnik.py" line="86"/>
         <source>The relief is too deep for this radius.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="80"/>
+        <location filename="../../silnik.py" line="88"/>
         <source>Unknown second pattern.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="81"/>
+        <location filename="../../silnik.py" line="89"/>
         <source>Invalid blend or skew.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="82"/>
+        <location filename="../../silnik.py" line="90"/>
         <source>Invalid random seed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="91"/>
+        <location filename="../../silnik.py" line="99"/>
+        <source>Choose an image for the pattern “Image over the whole face”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../silnik.py" line="106"/>
         <source>Invalid height map.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="99"/>
+        <location filename="../../silnik.py" line="114"/>
         <source>Lean (undercut): from −60° to 60°.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="38"/>
+        <location filename="../../silnik.py" line="46"/>
         <source>The mesh needs {0:,} triangles; the limit is {1:,}. Increase the pitch or reduce the dimensions.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="261"/>
+        <location filename="../../silnik.py" line="284"/>
         <source>Degenerate triangle.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="297"/>
-        <location filename="../../silnik.py" line="299"/>
+        <location filename="../../silnik.py" line="320"/>
+        <location filename="../../silnik.py" line="322"/>
         <source>self-intersection check</source>
         <translation>comprobación de autointersecciones</translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="302"/>
+        <location filename="../../silnik.py" line="325"/>
         <source>The result has self-intersections ({0} triangle pairs), e.g. near {1} mm. Reduce the relief height or the lean.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="312"/>
+        <location filename="../../silnik.py" line="335"/>
         <source>3MF export</source>
         <translation>Exportación 3MF</translation>
     </message>
     <message>
-        <location filename="../../silnik.py" line="323"/>
+        <location filename="../../silnik.py" line="346"/>
         <source>Not enough memory for this mesh. Increase the pitch or the mesh step, or select fewer faces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="58"/>
+        <location filename="../../surface_panel.py" line="59"/>
         <source>Select faces of a single solid.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="62"/>
+        <location filename="../../surface_panel.py" line="63"/>
         <source>Select a face of a solid (Ctrl — several faces). You can also click an existing relief.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="145"/>
+        <location filename="../../surface_panel.py" line="146"/>
         <source>No faces selected. Click a face of a solid or its relief in the 3D view (Ctrl — more faces).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="146"/>
+        <location filename="../../surface_panel.py" line="147"/>
         <source>Selected: {0} — {1}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="153"/>
+        <location filename="../../surface_panel.py" line="154"/>
         <source>Select exactly one face of an existing solid.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="239"/>
+        <location filename="../../surface_panel.py" line="314"/>
         <source>Image file limit: 10 MB.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="243"/>
+        <location filename="../../surface_panel.py" line="318"/>
         <source>Image dimensions too large.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="248"/>
+        <location filename="../../surface_panel.py" line="323"/>
         <source>Qt could not read the image. Try PNG.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="252"/>
+        <location filename="../../surface_panel.py" line="327"/>
         <source>The image is too narrow.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="269"/>
+        <location filename="../../surface_panel.py" line="344"/>
         <source>The sketch contains no closed contours.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="364"/>
+        <location filename="../../surface_panel.py" line="439"/>
         <source>Cylinder / knob</source>
         <translation>Cilindro / pomo</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="364"/>
+        <location filename="../../surface_panel.py" line="439"/>
         <source>Sleeve</source>
         <translation>Manguito</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="364"/>
+        <location filename="../../surface_panel.py" line="439"/>
         <source>Plate</source>
         <translation>Placa</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="365"/>
+        <location filename="../../surface_panel.py" line="440"/>
         <source>Truncated cone</source>
         <translation>Cono truncado</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="365"/>
+        <location filename="../../surface_panel.py" line="440"/>
         <source>Sphere</source>
         <translation>Esfera</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="366"/>
+        <location filename="../../surface_panel.py" line="441"/>
         <source>Diameter / width</source>
         <translation>Diámetro / anchura</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="366"/>
+        <location filename="../../surface_panel.py" line="441"/>
         <source>Height / length</source>
         <translation>Altura / longitud</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="367"/>
+        <location filename="../../surface_panel.py" line="442"/>
         <source>Hole diameter</source>
         <translation>Diámetro del agujero</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="367"/>
+        <location filename="../../surface_panel.py" line="442"/>
         <source>Plate thickness</source>
         <translation>Espesor de la placa</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="368"/>
+        <location filename="../../surface_panel.py" line="443"/>
         <source>Top cone diameter</source>
         <translation>Diámetro superior del cono</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="391"/>
+        <location filename="../../surface_panel.py" line="466"/>
         <source>pitch {0} → {1} mm</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="392"/>
+        <location filename="../../surface_panel.py" line="467"/>
         <source>mesh step {0} → {1} mm</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="394"/>
+        <location filename="../../surface_panel.py" line="469"/>
         <source>To stay within {0:,} triangles the settings were adapted: {1}. Your settings are kept; for the exact values texture a smaller area.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="417"/>
-        <location filename="../../surface_panel.py" line="564"/>
-        <source>Surface Studio {0} — knurling and face textures</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="453"/>
-        <source>Height preview</source>
-        <translation>Vista previa de alturas</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="464"/>
-        <source>FACES</source>
-        <translation>CARAS</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="491"/>
+        <location filename="../../surface_panel.py" line="875"/>
         <source>Ready. The result will be a separate mesh object.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="506"/>
-        <source>PATTERN LIBRARY</source>
-        <translation>BIBLIOTECA DE PATRONES</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="507"/>
-        <source>All</source>
-        <translation>Todos</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="511"/>
+        <location filename="../../surface_panel.py" line="602"/>
         <source>Search patterns…</source>
         <translation>Buscar patrón…</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="539"/>
-        <source>&lt;b&gt;Standalone textured solid&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Sólido texturizado independiente&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="563"/>
-        <source>Surface Studio {0} — textured solid</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="565"/>
+        <location filename="../../surface_panel.py" line="980"/>
         <source>Create solid</source>
         <translation>Crear sólido</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="565"/>
-        <location filename="../../surface_panel.py" line="874"/>
+        <location filename="../../surface_panel.py" line="885"/>
+        <location filename="../../surface_panel.py" line="980"/>
         <source>Apply pattern to selected faces</source>
         <translation>Aplicar patrón a las caras seleccionadas</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="578"/>
-        <source>Add faces to the relief of this solid</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="581"/>
+        <location filename="../../surface_panel.py" line="657"/>
         <source>Raised</source>
         <translation>En relieve</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="582"/>
+        <location filename="../../surface_panel.py" line="658"/>
         <source>Inward</source>
         <translation>Rehundido</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="583"/>
+        <location filename="../../surface_panel.py" line="661"/>
         <source>Relief</source>
         <translation>Relieve</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="585"/>
+        <location filename="../../surface_panel.py" line="663"/>
         <source>Pitch</source>
         <translation>Paso</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="586"/>
-        <source>Relief height / tooth depth</source>
-        <translation>Altura del relieve / profundidad del diente</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="587"/>
+        <location filename="../../surface_panel.py" line="667"/>
         <source>Edge fade / run-out</source>
         <translation>Atenuación en el borde / salida</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="588"/>
+        <location filename="../../surface_panel.py" line="832"/>
         <source>Maximum mesh step</source>
         <translation>Paso máximo de malla</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="588"/>
-        <source>Allowed depth¹</source>
-        <translation>Profundidad admitida¹</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="590"/>
-        <source>¹ The wall thickness is unknown — a depth greater than this value is rejected.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="593"/>
-        <source>Additional skew</source>
-        <translation>Inclinación adicional</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="594"/>
-        <source>Lean (undercut)²</source>
-        <translation>Inclinación (contrasalida)²</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="595"/>
-        <source>² Tangential shift proportional to height: leaning teeth, also with an undercut — geometry possible only with 3D printing. No self-intersections by design.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="601"/>
+        <location filename="../../surface_panel.py" line="687"/>
         <source>Random seed</source>
         <translation>Semilla aleatoria</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="603"/>
+        <location filename="../../surface_panel.py" line="790"/>
         <source>Band start</source>
         <translation>Inicio de la banda</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="603"/>
+        <location filename="../../surface_panel.py" line="791"/>
         <source>Band end</source>
         <translation>Fin de la banda</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="603"/>
+        <location filename="../../surface_panel.py" line="792"/>
         <source>Band fade</source>
         <translation>Atenuación de la banda</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="605"/>
-        <source>Band along the face (for a cylindrical face — along the axis).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="610"/>
-        <source>&lt;b&gt;Knurl tooth parameters&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Parámetros del diente del moleteado&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="613"/>
+        <location filename="../../surface_panel.py" line="669"/>
         <source>Tooth angle</source>
         <translation>Ángulo del diente</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="614"/>
+        <location filename="../../surface_panel.py" line="670"/>
         <source>Groove helix angle</source>
         <translation>Ángulo de hélice de las ranuras</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="617"/>
+        <location filename="../../surface_panel.py" line="673"/>
         <source>default for the type</source>
         <translation>predeterminada para el tipo</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="620"/>
+        <location filename="../../surface_panel.py" line="676"/>
         <source>Tooth asymmetry</source>
         <translation>Asimetría del diente</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="627"/>
+        <location filename="../../surface_panel.py" line="775"/>
         <source>None</source>
         <translation>Ninguno</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="631"/>
+        <location filename="../../surface_panel.py" line="779"/>
         <source>Second pattern</source>
         <translation>Segundo patrón</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="636"/>
+        <location filename="../../surface_panel.py" line="784"/>
+        <location filename="../../surface_panel.py" line="785"/>
         <source>Share of the second</source>
         <translation>Proporción del segundo</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="637"/>
+        <location filename="../../surface_panel.py" line="786"/>
         <source>Smooth transition along the length</source>
         <translation>Transición suave a lo largo</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="640"/>
+        <location filename="../../surface_panel.py" line="710"/>
         <source>Equation (u, v)</source>
         <translation>Ecuación (u, v)</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="641"/>
-        <source>Load a PNG / JPG / SVG image…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="642"/>
-        <source>Texture from image</source>
-        <translation>Textura desde imagen</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="643"/>
+        <location filename="../../surface_panel.py" line="698"/>
         <source>Invert (light = recessed)</source>
         <translation>Invertir (claro = rehundido)</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="645"/>
+        <location filename="../../surface_panel.py" line="700"/>
         <source>Image brightness curve</source>
         <translation>Curva de brillo de la imagen</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="649"/>
+        <location filename="../../surface_panel.py" line="704"/>
         <source>Image smoothing</source>
         <translation>Suavizado de la imagen</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="657"/>
-        <source>&lt;b&gt;Pattern areas&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Zonas del patrón&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="658"/>
+        <location filename="../../surface_panel.py" line="677"/>
         <source>Exact knurl on flat and cylindrical faces</source>
         <translation>Moleteado exacto en caras planas y cilíndricas</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="661"/>
+        <location filename="../../surface_panel.py" line="794"/>
         <source>Smooth band around holes</source>
         <translation>Banda lisa alrededor de los agujeros</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="663"/>
+        <location filename="../../surface_panel.py" line="796"/>
         <source>U from %</source>
         <translation>U desde %</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="663"/>
+        <location filename="../../surface_panel.py" line="796"/>
         <source>U to %</source>
         <translation>U hasta %</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="664"/>
+        <location filename="../../surface_panel.py" line="797"/>
         <source>V from %</source>
         <translation>V desde %</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="664"/>
+        <location filename="../../surface_panel.py" line="797"/>
         <source>V to %</source>
         <translation>V hasta %</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="665"/>
+        <location filename="../../surface_panel.py" line="798"/>
         <source>Pattern</source>
         <translation>Patrón</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="665"/>
+        <location filename="../../surface_panel.py" line="798"/>
         <source>Height</source>
         <translation>Altura</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="670"/>
+        <location filename="../../surface_panel.py" line="804"/>
         <source>Add zone</source>
         <translation>Añadir zona</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="670"/>
+        <location filename="../../surface_panel.py" line="806"/>
         <source>Remove zone</source>
         <translation>Quitar zona</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="674"/>
+        <location filename="../../surface_panel.py" line="801"/>
         <source>Zones on the face</source>
         <translation>Zonas en la cara</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="676"/>
+        <location filename="../../surface_panel.py" line="812"/>
         <source>From image…</source>
         <translation>Desde imagen…</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="677"/>
+        <location filename="../../surface_panel.py" line="813"/>
         <source>From sketch</source>
         <translation>Desde croquis</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="678"/>
+        <location filename="../../surface_panel.py" line="814"/>
         <source>Remove mask</source>
         <translation>Quitar máscara</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="683"/>
-        <location filename="../../surface_panel.py" line="731"/>
+        <location filename="../../surface_panel.py" line="819"/>
+        <location filename="../../surface_panel.py" line="1087"/>
         <source>Pattern mask</source>
         <translation>Máscara del patrón</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="684"/>
-        <location filename="../../surface_panel.py" line="757"/>
+        <location filename="../../surface_panel.py" line="821"/>
+        <location filename="../../surface_panel.py" line="1113"/>
         <source>No mask — pattern on the whole face.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="687"/>
+        <location filename="../../surface_panel.py" line="825"/>
         <source>Invert mask</source>
         <translation>Invertir máscara</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="689"/>
+        <location filename="../../surface_panel.py" line="827"/>
         <source>Mask transition width</source>
         <translation>Anchura de transición de la máscara</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="703"/>
+        <location filename="../../surface_panel.py" line="1059"/>
         <source>(main)</source>
         <translation>(principal)</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="731"/>
-        <location filename="../../surface_panel.py" line="1080"/>
+        <location filename="../../surface_panel.py" line="1087"/>
+        <location filename="../../surface_panel.py" line="1387"/>
         <source>Images (*.png *.svg *.jpg *.bmp)</source>
         <translation>Imágenes (*.png *.svg *.jpg *.bmp)</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="739"/>
+        <location filename="../../surface_panel.py" line="1095"/>
         <source>Image mask: {0} (white — pattern, black — smooth or second pattern).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="745"/>
+        <location filename="../../surface_panel.py" line="1101"/>
         <source>Select a sketch with a closed contour in the tree, then click “From sketch”.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="750"/>
+        <location filename="../../surface_panel.py" line="1106"/>
         <source>Sketch mask error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="752"/>
+        <location filename="../../surface_panel.py" line="1108"/>
         <source>Sketch mask: {0} (contours: {1}). Pattern inside the contours, projected along the sketch normal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="764"/>
+        <location filename="../../surface_panel.py" line="837"/>
         <source>Printer profile</source>
         <translation>Perfil de impresora</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="765"/>
-        <source>Global self-intersection check (in the computation process)</source>
-        <translation>Comprobación global de autointersecciones (en el proceso de cálculo)</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="772"/>
+        <location filename="../../surface_panel.py" line="845"/>
         <source>Computation time limit</source>
         <translation>Límite de tiempo del cálculo</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="773"/>
+        <location filename="../../surface_panel.py" line="846"/>
         <source>Also prepare a 3MF file</source>
         <translation>Preparar también un archivo 3MF</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="775"/>
-        <source>Compatibility mode: triangulation in the GUI (may block)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="777"/>
+        <location filename="../../surface_panel.py" line="853"/>
         <source>Choose Python interpreter…</source>
         <translation>Elegir intérprete de Python…</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="779"/>
-        <source>Hide the source solid after success (without deleting it)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="823"/>
+        <location filename="../../surface_panel.py" line="717"/>
         <source>Pick faces</source>
         <translation>Elegir caras</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="824"/>
+        <location filename="../../surface_panel.py" line="719"/>
         <source>Click faces in the 3D view (Ctrl — more faces). Also works on the relief.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="826"/>
+        <location filename="../../surface_panel.py" line="721"/>
         <source>Clear selection</source>
         <translation>Borrar selección</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="826"/>
+        <location filename="../../surface_panel.py" line="722"/>
         <source>Deselect all selected faces</source>
         <translation>Deseleccionar todas las caras</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="828"/>
+        <location filename="../../surface_panel.py" line="734"/>
         <source>Load settings</source>
         <translation>Cargar ajustes</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="829"/>
+        <location filename="../../surface_panel.py" line="735"/>
         <source>Show the pattern and parameters of the selected textured face to change them</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="831"/>
-        <location filename="../../surface_panel.py" line="1839"/>
+        <location filename="../../surface_panel.py" line="737"/>
+        <location filename="../../surface_panel.py" line="2207"/>
         <source>Remove relief</source>
         <translation>Quitar relieve</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="831"/>
-        <location filename="../../surface_panel.py" line="1839"/>
+        <location filename="../../surface_panel.py" line="738"/>
+        <location filename="../../surface_panel.py" line="2207"/>
         <source>Remove the relief from the selected faces (Ctrl+Z undoes)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="833"/>
-        <location filename="../../surface_panel.py" line="1849"/>
+        <location filename="../../surface_panel.py" line="740"/>
+        <location filename="../../surface_panel.py" line="2217"/>
         <source>Export STL/3MF</source>
         <translation>Exportar STL/3MF</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="833"/>
-        <location filename="../../surface_panel.py" line="1849"/>
+        <location filename="../../surface_panel.py" line="741"/>
+        <location filename="../../surface_panel.py" line="2217"/>
         <source>Save the relief to a file for printing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="841"/>
+        <location filename="../../surface_panel.py" line="1156"/>
         <source>No open 3D view — open a document with a solid.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="866"/>
+        <location filename="../../surface_panel.py" line="1183"/>
         <source>The selected solid no longer exists. Select the faces again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="884"/>
-        <source>Tooltips</source>
-        <translation>Ayudas emergentes</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="885"/>
-        <source>Show tooltips explaining how each setting changes the result</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="887"/>
+        <location filename="../../surface_panel.py" line="910"/>
         <source>Presets</source>
         <translation>Preajustes</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="888"/>
+        <location filename="../../surface_panel.py" line="911"/>
         <source>Saved setting presets: apply, save current, import or export the library</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="889"/>
+        <location filename="../../surface_panel.py" line="912"/>
         <source>Options</source>
         <translation>Opciones</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="890"/>
+        <location filename="../../surface_panel.py" line="913"/>
         <source>Interface language, restore defaults, diagnostic report</source>
         <translation>Idioma de la interfaz, valores predeterminados, informe de diagnóstico</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="876"/>
+        <location filename="../../surface_panel.py" line="891"/>
         <source>Preview on model</source>
         <translation>Vista previa en el modelo</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="457"/>
+        <location filename="../../surface_panel.py" line="629"/>
         <source>2D preview of the pattern.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="877"/>
+        <location filename="../../surface_panel.py" line="892"/>
         <source>Quick, simplified relief in the 3D view (temporary object, the relief is not changed)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="878"/>
+        <location filename="../../surface_panel.py" line="894"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="891"/>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="918"/>
+        <location filename="../../surface_panel.py" line="1209"/>
         <source>Preset library error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="923"/>
+        <location filename="../../surface_panel.py" line="1214"/>
         <source>Save current settings as a preset…</source>
         <translation>Guardar los ajustes actuales como preajuste…</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="924"/>
+        <location filename="../../surface_panel.py" line="1215"/>
         <source>Delete preset</source>
         <translation>Eliminar preajuste</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="928"/>
+        <location filename="../../surface_panel.py" line="1219"/>
         <source>Import presets from file…</source>
         <translation>Importar preajustes desde un archivo…</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="929"/>
+        <location filename="../../surface_panel.py" line="1220"/>
         <source>Export library to file…</source>
         <translation>Exportar biblioteca a un archivo…</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="933"/>
+        <location filename="../../surface_panel.py" line="1224"/>
         <source>Save preset</source>
         <translation>Guardar preajuste</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="933"/>
+        <location filename="../../surface_panel.py" line="1224"/>
         <source>Preset name:</source>
         <translation>Nombre del preajuste:</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="942"/>
-        <location filename="../../surface_panel.py" line="1266"/>
-        <location filename="../../surface_panel.py" line="1280"/>
-        <location filename="../../surface_panel.py" line="1305"/>
-        <location filename="../../surface_panel.py" line="1345"/>
-        <location filename="../../surface_panel.py" line="1389"/>
-        <location filename="../../surface_panel.py" line="1519"/>
+        <location filename="../../surface_panel.py" line="1233"/>
+        <location filename="../../surface_panel.py" line="1585"/>
+        <location filename="../../surface_panel.py" line="1599"/>
+        <location filename="../../surface_panel.py" line="1624"/>
+        <location filename="../../surface_panel.py" line="1664"/>
+        <location filename="../../surface_panel.py" line="1708"/>
+        <location filename="../../surface_panel.py" line="1838"/>
         <source>Error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="944"/>
+        <location filename="../../surface_panel.py" line="1235"/>
         <source>Preset “{0}” saved.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="953"/>
+        <location filename="../../surface_panel.py" line="1244"/>
         <source>Preset error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="955"/>
+        <location filename="../../surface_panel.py" line="1246"/>
         <source>Preset “{0}” applied.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="959"/>
+        <location filename="../../surface_panel.py" line="1250"/>
         <source>Preset “{0}” deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="962"/>
+        <location filename="../../surface_panel.py" line="1253"/>
         <source>Import presets</source>
         <translation>Importar preajustes</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="962"/>
-        <location filename="../../surface_panel.py" line="974"/>
+        <location filename="../../surface_panel.py" line="1253"/>
+        <location filename="../../surface_panel.py" line="1265"/>
         <source>Surface Studio presets (*.json)</source>
         <translation>Preajustes de Surface Studio (*.json)</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="968"/>
+        <location filename="../../surface_panel.py" line="1259"/>
         <source>Import error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="970"/>
+        <location filename="../../surface_panel.py" line="1261"/>
         <source>Presets imported: {0} new.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="973"/>
+        <location filename="../../surface_panel.py" line="1264"/>
         <source>Export presets</source>
         <translation>Exportar preajustes</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="980"/>
+        <location filename="../../surface_panel.py" line="1271"/>
         <source>Export error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="982"/>
+        <location filename="../../surface_panel.py" line="1273"/>
         <source>Preset library exported: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1025"/>
+        <location filename="../../surface_panel.py" line="1320"/>
         <source>Pitch set to {0} mm for this pattern, so that its finest grooves are not narrower than the nozzle. You can change it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1066"/>
+        <location filename="../../surface_panel.py" line="1363"/>
         <source>No matching patterns.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1073"/>
+        <location filename="../../surface_panel.py" line="1378"/>
         <source>Select the Python interpreter shipped with FreeCAD</source>
         <translation>Elegir el intérprete de Python incluido con FreeCAD</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1076"/>
+        <location filename="../../surface_panel.py" line="1381"/>
         <source>Interpreter: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1080"/>
-        <source>Height map</source>
-        <translation>Mapa de alturas</translation>
-    </message>
-    <message>
-        <location filename="../../surface_panel.py" line="1105"/>
+        <location filename="../../surface_panel.py" line="1416"/>
         <source>Loaded image</source>
         <translation>Imagen cargada</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1188"/>
+        <location filename="../../surface_panel.py" line="1507"/>
         <source>Mask loaded from saved settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1203"/>
+        <location filename="../../surface_panel.py" line="1522"/>
         <source>Tooth parameters apply to patterns in the “Exact knurling” category.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1208"/>
+        <location filename="../../surface_panel.py" line="1527"/>
         <source>Tooth parameter error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1210"/>
+        <location filename="../../surface_panel.py" line="1529"/>
         <source>Sharp tooth depth {0:.3f} mm, used {1:.3f} mm. On flat and cylindrical faces the knurl is built exactly; on other faces it is sampled by the mesh (reduce “Maximum mesh step” for sharper edges).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1246"/>
+        <location filename="../../surface_panel.py" line="1565"/>
         <source>2D preview of a {0} × {0} mm area (not the final geometry).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1249"/>
+        <location filename="../../surface_panel.py" line="1568"/>
         <source>Preview unavailable: check the map, equation or tooth parameters.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1270"/>
+        <location filename="../../surface_panel.py" line="1589"/>
         <source>The selected face has no relief yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1273"/>
+        <location filename="../../surface_panel.py" line="1592"/>
         <source>Settings of face {0} loaded. Change them and apply the pattern again — the face will be replaced.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1287"/>
+        <location filename="../../surface_panel.py" line="1606"/>
         <source>Editing the relief: change the settings and apply the pattern to replace the selected faces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1295"/>
+        <location filename="../../surface_panel.py" line="1614"/>
         <source>A computation is running — start the update after it finishes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1298"/>
+        <location filename="../../surface_panel.py" line="1617"/>
         <source>The relief has no source solid (deleted?) — it cannot be updated.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1308"/>
+        <location filename="../../surface_panel.py" line="1627"/>
         <source>The relief has no saved faces — apply the pattern again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1319"/>
+        <location filename="../../surface_panel.py" line="1638"/>
         <source>No out-of-date reliefs. Select a relief in the tree to recompute it anyway.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1330"/>
+        <location filename="../../surface_panel.py" line="1649"/>
         <source>Select a relief in the tree to toggle it with the source solid.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1334"/>
+        <location filename="../../surface_panel.py" line="1653"/>
         <source>The source solid is shown — you can edit it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1334"/>
+        <location filename="../../surface_panel.py" line="1653"/>
         <source>The relief is shown.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1349"/>
+        <location filename="../../surface_panel.py" line="1668"/>
         <source>The selected faces have no relief.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1355"/>
+        <location filename="../../surface_panel.py" line="1674"/>
         <source>Surface Studio — remove relief</source>
         <translation>Surface Studio — quitar relieve</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1362"/>
+        <location filename="../../surface_panel.py" line="1681"/>
         <source>Relief removed (Ctrl+Z undoes). The source solid is visible again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1381"/>
+        <location filename="../../surface_panel.py" line="1700"/>
         <source>Select a Python 3.9 or newer interpreter</source>
         <translation>Elegir un intérprete de Python 3.9 o posterior</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1400"/>
+        <location filename="../../surface_panel.py" line="1719"/>
         <source>Choose a pattern.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1453"/>
+        <location filename="../../surface_panel.py" line="1772"/>
         <source>Computing in a separate process. You can keep working in FreeCAD.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1477"/>
+        <location filename="../../surface_panel.py" line="1796"/>
         <source>Computing in a separate process: {0}. You can keep working.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1485"/>
+        <location filename="../../surface_panel.py" line="1804"/>
         <source>Cancelling…</source>
         <translation>Cancelando…</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1494"/>
+        <location filename="../../surface_panel.py" line="1813"/>
         <source>Python could not be started: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1508"/>
+        <location filename="../../surface_panel.py" line="1827"/>
         <source>Time limit exceeded; the model was not changed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1509"/>
+        <location filename="../../surface_panel.py" line="1828"/>
         <source>Cancelled. The model was not changed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1513"/>
+        <location filename="../../surface_panel.py" line="1832"/>
         <source>{0} (details in a separate window)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1516"/>
+        <location filename="../../surface_panel.py" line="1835"/>
         <source>The target document was closed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1538"/>
+        <location filename="../../surface_panel.py" line="1857"/>
         <source>Surface Studio — error details</source>
         <translation>Surface Studio — detalles del error</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1544"/>
+        <location filename="../../surface_panel.py" line="1863"/>
         <source>Copy to clipboard</source>
         <translation>Copiar al portapapeles</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1559"/>
+        <location filename="../../surface_panel.py" line="1878"/>
         <source>Surface Studio preview (temporary)</source>
         <translation>Vista previa de Surface Studio (temporal)</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1568"/>
+        <location filename="../../surface_panel.py" line="1887"/>
         <source>Preview: {0:,} triangles (simplified). “Apply pattern” creates the real relief; the preview will disappear.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1586"/>
+        <location filename="../../surface_panel.py" line="1906"/>
         <source>Interface language</source>
         <translation>Idioma de la interfaz</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1589"/>
+        <location filename="../../surface_panel.py" line="1912"/>
         <source>Same as FreeCAD</source>
         <translation>Igual que FreeCAD</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1594"/>
+        <location filename="../../surface_panel.py" line="1917"/>
         <source>Restore default settings</source>
         <translation>Restablecer ajustes predeterminados</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1595"/>
+        <location filename="../../surface_panel.py" line="1918"/>
         <source>Diagnostic report…</source>
         <translation>Informe de diagnóstico…</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1599"/>
+        <location filename="../../surface_panel.py" line="1924"/>
         <source>The language will change after FreeCAD is restarted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1604"/>
+        <location filename="../../surface_panel.py" line="1929"/>
         <source>Default settings restored.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1612"/>
+        <location filename="../../surface_panel.py" line="1937"/>
         <source>Diagnostic report error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1614"/>
+        <location filename="../../surface_panel.py" line="1939"/>
         <source>Report saved locally (nothing is sent): {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1624"/>
+        <location filename="../../surface_panel.py" line="1949"/>
         <source>The source solid was deleted during the computation — the result was discarded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1628"/>
+        <location filename="../../surface_panel.py" line="1953"/>
         <source>The source solid cannot be read — the result was discarded.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1630"/>
+        <location filename="../../surface_panel.py" line="1955"/>
         <source>The solid changed during the computation — the result was discarded, the relief is unchanged.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1666"/>
+        <location filename="../../surface_panel.py" line="1991"/>
         <source>Relief — {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1668"/>
+        <location filename="../../surface_panel.py" line="1993"/>
         <source>Surface Studio — relief</source>
         <translation>Surface Studio — relieve</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1708"/>
+        <location filename="../../surface_panel.py" line="2033"/>
         <source>Done: {0:,} triangles. The source was not changed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1710"/>
+        <location filename="../../surface_panel.py" line="2035"/>
         <source>Faces with relief: {0}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1712"/>
+        <location filename="../../surface_panel.py" line="2037"/>
         <source>Teeth around the circumference: {0}, pitch {1} mm.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1714"/>
+        <location filename="../../surface_panel.py" line="2039"/>
         <source>Self-intersection check: none found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1718"/>
+        <location filename="../../surface_panel.py" line="2043"/>
         <source>Note: on this face the pattern changes scale up to ×{0:.2f} (cone, sphere, torus or uneven surface) — check the preview on the model.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1726"/>
+        <location filename="../../surface_panel.py" line="2051"/>
         <source>Save result</source>
         <translation>Guardar resultado</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1735"/>
-        <location filename="../../surface_panel.py" line="1782"/>
+        <location filename="../../surface_panel.py" line="2060"/>
+        <location filename="../../surface_panel.py" line="2109"/>
         <source>Saved {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1737"/>
-        <location filename="../../surface_panel.py" line="1784"/>
+        <location filename="../../surface_panel.py" line="2062"/>
+        <location filename="../../surface_panel.py" line="2111"/>
         <source>Save error: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1772"/>
+        <location filename="../../surface_panel.py" line="2099"/>
         <source>Pick a textured face or select a relief in the tree to export it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1774"/>
+        <location filename="../../surface_panel.py" line="2101"/>
         <source>Export relief</source>
         <translation>Exportar relieve</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1815"/>
+        <location filename="../../surface_panel.py" line="2181"/>
         <source>Texture generator</source>
         <translation>Generador de texturas</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1816"/>
+        <location filename="../../surface_panel.py" line="2182"/>
         <source>Generate a solid, knurl or relief of the selected face for 3D printing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1834"/>
+        <location filename="../../surface_panel.py" line="2202"/>
         <source>Texture faces</source>
         <translation>Texturizar caras</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1835"/>
+        <location filename="../../surface_panel.py" line="2203"/>
         <source>Open the panel: click faces of the solid, choose a pattern, apply. Further faces join the relief.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1837"/>
+        <location filename="../../surface_panel.py" line="2205"/>
         <source>Face settings</source>
         <translation>Ajustes de la cara</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1838"/>
+        <location filename="../../surface_panel.py" line="2206"/>
         <source>Load the pattern and parameters of the selected textured face to change them</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1841"/>
+        <location filename="../../surface_panel.py" line="2209"/>
         <source>Recompute the relief after the solid changed — patterns and face parameters are kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1843"/>
+        <location filename="../../surface_panel.py" line="2211"/>
         <source>Solid ↔ relief</source>
         <translation>Sólido ↔ relieve</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1844"/>
+        <location filename="../../surface_panel.py" line="2212"/>
         <source>Show the source solid for further editing, or the relief again (Ctrl+Z undoes)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1846"/>
+        <location filename="../../surface_panel.py" line="2214"/>
         <source>Textured solid</source>
         <translation>Sólido texturizado</translation>
     </message>
     <message>
-        <location filename="../../surface_panel.py" line="1847"/>
+        <location filename="../../surface_panel.py" line="2215"/>
         <source>New standalone solid with a pattern: cylinder/knob, sleeve, plate, cone, sphere</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2549,48 +2430,83 @@
         <translation>Ecuación matemática</translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="88"/>
+        <location filename="../../wzory.py" line="89"/>
         <source>Equation: limit of 300 characters.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="91"/>
+        <location filename="../../wzory.py" line="92"/>
         <source>The equation is too complex.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="93"/>
+        <location filename="../../wzory.py" line="94"/>
         <source>Element not allowed in the equation; write powers as products.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="94"/>
+        <location filename="../../wzory.py" line="95"/>
         <source>Unknown name in the equation: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="95"/>
+        <location filename="../../wzory.py" line="96"/>
         <source>Function not allowed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="96"/>
+        <location filename="../../wzory.py" line="97"/>
         <source>Constant not allowed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="175"/>
+        <location filename="../../wzory.py" line="176"/>
         <source>The equation returns an infinite value.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="177"/>
+        <location filename="../../wzory.py" line="178"/>
         <source>Unknown pattern: {0}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../wzory.py" line="331"/>
+        <location filename="../../wzory.py" line="332"/>
         <source>Zone: start &lt; end, range 0–100%, fade &gt; 0 and up to 50%.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../wzory.py" line="374"/>
+        <source>Maya-inspired glyph reliefs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../wzory.py" line="375"/>
+        <source>Maya-inspired mask</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../wzory.py" line="376"/>
+        <source>Maya-inspired temple</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../wzory.py" line="377"/>
+        <source>Maya-inspired scroll</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../wzory.py" line="378"/>
+        <source>Maya-inspired serpent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../wzory.py" line="379"/>
+        <source>Maya-inspired stela</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../wzory.py" line="380"/>
+        <source>Maya-inspired sun</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2789,7 +2705,7 @@
         <translation>Arenado</translation>
     </message>
     <message>
-        <location filename="../../zadanie.py" line="101"/>
+        <location filename="../../zadanie.py" line="189"/>
         <source>The worker process did not create a file.</source>
         <translation type="unfinished"></translation>
     </message>

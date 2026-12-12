@@ -2,14 +2,13 @@
 <!-- SPDX-License-Identifier: MIT -->
 <package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
   <name>SurfaceStudio</name>
-  <description>Knurling, reliefs and surface textures on faces of existing solids for 3D printing: 100 patterns, exact knurls on flat and cylindrical faces, parametric relief that follows edits of the solid, STL/3MF export. Heavy computation runs outside the FreeCAD GUI. Independent community project, not an official FreeCAD product.</description>
-  <version>1.0.0</version>
-  <date>2026-12-05</date>
+  <description>Knurling, reliefs and surface textures on faces of existing solids for 3D printing: 182 patterns (knurls, weaves, Celtic knots, classic ornaments, natural textures), your own image as a pattern, exact knurls on flat and cylindrical faces, parametric relief that follows edits of the solid, STL/3MF export. Heavy computation runs outside the FreeCAD GUI. Independent community project, not an official FreeCAD product.</description>
+  <version>1.2.0-rc.1</version>
+  <date>2026-12-12</date>
   <!-- Przed zgłoszeniem do indeksu: prawdziwy adres e-mail opiekuna (atrybut wymagany). -->
   <maintainer email="maintainer@example.invalid">Stefan (SQ2KRR)</maintainer>
   <author>Stefan (SQ2KRR)</author>
   <license file="LICENSE">MIT</license>
-  <url type="repository" branch="main">https://github.com/SQ2KRR/SurfaceStudio</url>
   <url type="bugtracker">https://github.com/SQ2KRR/SurfaceStudio/issues</url>
   <url type="readme">https://github.com/SQ2KRR/SurfaceStudio/blob/main/README.md</url>
   <icon>freecad/SurfaceStudio/ikona.svg</icon>

@@ -1,28 +1,9 @@
 # Third-party notices / Informacje o komponentach zewnętrznych
 
-Surface Studio does **not** bundle or redistribute any third-party code, fonts or images. All files of the add-on (Python code, SVG icons, PNG pattern thumbnails, translation files, documentation and images) were written or generated within this project and are covered by the project's [MIT licence](LICENSE).
+Surface Studio's own code and original assets are distributed under MIT. This release does not redistribute converted IBM Plex fonts. Precision 02 uses IBM Plex Sans/Mono if already installed, with system font fallbacks. IBM Plex is licensed separately under SIL OFL 1.1; the licence text is retained for attribution.
 
-At run time Surface Studio uses the following components, which are supplied by FreeCAD (or by the user's Python) and remain under their own licences:
+Surface Studio uses FreeCAD and its Python API, Qt/PySide, Python and optionally NumPy. Spatial 3MF structures require a separate Python environment with the libraries listed in `freecad/SurfaceStudio/struktury/requirements.txt` (NumPy, SciPy, Shapely, trimesh, NetworkX, lxml, matplotlib). These libraries are not bundled; their own licences apply. Matplotlib is optional for geometry. The add-on does not download dependencies automatically.
 
-| Component | Used for | Licence | Supplied by |
-|---|---|---|---|
-| FreeCAD (App, Gui, Part, Mesh, Sketcher) | host application, geometry, document objects | LGPL-2.1-or-later | FreeCAD installation |
-| Qt 5/6 via PySide2/PySide6 (`PySide` module of FreeCAD) | user interface, translations (QTranslator) | LGPL-3.0 (Qt for Python) | FreeCAD installation |
-| numpy | mesh subdivision, distance fields, candidate filtering in the self-intersection check | BSD-3-Clause | FreeCAD installation (optional: pure-Python fallbacks exist) |
-| Python standard library | everything else | PSF-2.0 | FreeCAD installation |
+New ornament fields and thumbnails are original mathematical or vector constructions inspired by general decorative traditions; they are not copies of museum photographs or historical reconstructions. The project imposes no licence on models created by users; rights to their own source material remain applicable.
 
-Development-only tools (not shipped, not needed by users): PySide6 (tests, `pyside6-lupdate`/`pyside6-lrelease` for translations), trimesh (MIT, independent verification of example meshes), matplotlib (PSF-compatible, renders for documentation), pyflakes (MIT), bandit (Apache-2.0).
-
-Algorithms implemented from published descriptions (no code copied): Möller–Trumbore-style triangle–triangle intersection test, longest-edge (Rivara) bisection, Delaunay edge flipping, Sutherland–Hodgman polygon clipping, Gray–Scott-like reaction–diffusion approximation, Truchet tiles, Hilbert curve, Voronoi noise.
-
-## Compatibility of MIT with the FreeCAD add-on ecosystem
-
-FreeCAD is LGPL-2.1-or-later. An add-on that only *uses* FreeCAD's public Python API and does not include FreeCAD code may be published under MIT; the FreeCAD Addon Academy lists MIT among licences recognised for add-ons. Qt/PySide is used through FreeCAD as a dynamically loaded library, which LGPL permits. numpy (BSD-3-Clause) is permissive. No component imposes copyleft terms on Surface Studio's own code.
-
-## Models created with Surface Studio
-
-Surface Studio places **no restrictions** on the models, meshes, STL/3MF files and documents you create with it. They are yours to use, modify, sell and share. (The licence of FreeCAD and of your own source models still applies to those, as usual.)
-
----
-
-**PL (skrót):** Surface Studio nie zawiera kodu, czcionek ani grafik osób trzecich; wszystkie pliki dodatku są objęte licencją MIT. W czasie działania korzysta z FreeCAD (LGPL-2.1-or-later), Qt/PySide (LGPL-3.0), numpy (BSD-3-Clause) i Pythona (PSF) — dostarczanych przez instalację FreeCAD, na ich własnych licencjach. Modele utworzone w Surface Studio należą do Ciebie: projekt nie nakłada na nie żadnych ograniczeń.
+**PL:** Kod i własne zasoby dodatku: MIT. Nie dołączamy przekonwertowanych czcionek IBM Plex, korzystamy z fontów zainstalowanych w systemie lub zamienników. FreeCAD, Qt, Python, NumPy oraz biblioteki struktur 3MF mają odrębne licencje i nie są instalowane automatycznie. Ornamenty są autorskimi interpretacjami, nie kopiami zabytków.

@@ -68,20 +68,56 @@ def ustaw_tlumacza(tlumacz):
     _wlasny = tlumacz
 
 
-def translate(kontekst, tekst):
-    """Tłumaczenie tekstu (nazwa funkcji wymagana przez lupdate do wyciągania napisów)."""
-    if _wlasny is not None:
-        return _wlasny.translate(kontekst, tekst) or tekst
+def kod_jezyka():
+    kod = wybrany_jezyk()
+    if kod:
+        return kod
     try:
         from PySide import QtCore
-        return QtCore.QCoreApplication.translate(kontekst, tekst)
-    except Exception:
+        return QtCore.QLocale().name().replace('_', '-')
+    except ImportError:
+        return 'en'
+
+
+def translate(kontekst, tekst):
+    """Katalog Qt, następnie uzupełnienia wydania, na końcu tekst angielski."""
+    kod = kod_jezyka()
+    if kod == 'en':
         return tekst
+    if _wlasny is not None:
+        wynik = _wlasny.translate(kontekst, tekst) or tekst
+    else:
+        try:
+            from PySide import QtCore
+            wynik = QtCore.QCoreApplication.translate(kontekst, tekst)
+        except ImportError:
+            wynik = tekst
+    if wynik == tekst and kontekst == KONTEKST:
+        from .tlumaczenia_wydania import uzupelnij
+        wynik = uzupelnij(kod, tekst)
+    return wynik
 
 
 def tr(tekst):
     """Tekst bez literału (np. etap postępu z procesu roboczego, nazwa wzoru z katalogu)."""
-    return translate(KONTEKST, tekst)
+    wynik=translate(KONTEKST, tekst)
+    if wynik==tekst:
+        from .wzory_ornamenty import TLUMACZENIA as starsze
+        from .wzory_p11m import TLUMACZENIA as aktualne
+        from .wzory_p12 import TLUMACZENIA as p12
+        from .wzory_p12_w2 import TLUMACZENIA as w2
+        from .wzory_p12_w3 import TLUMACZENIA as w3
+        from .opisy import NAPISY_STRUKTUR
+        nowe = {**NAPISY_STRUKTUR, **starsze, **aktualne, **p12, **w2, **w3}
+        if tekst in nowe:
+            kod=wybrany_jezyk()
+            try:
+                from PySide import QtCore
+                if kod=='pl' or (not kod and QtCore.QLocale().language()==QtCore.QLocale.Polish):
+                    return nowe[tekst]
+            except ImportError:
+                pass
+    return wynik
 
 
 def tekst_bledu(e):

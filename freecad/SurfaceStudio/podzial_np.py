@@ -12,9 +12,9 @@ krawędzie z sąsiednimi ścianami, krok ≤ zadany, brak odwróconych trójkąt
 """
 import numpy as np
 
-try:
+if __package__:
     from .komunikaty import Blad, PrzekroczonyLimit, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     from komunikaty import Blad, PrzekroczonyLimit, QT_TRANSLATE_NOOP
 
 ROG = np.cos(np.radians(12))   # zamiany tylko w prawie płaskich parach (jak w siatka.odwracaj)
@@ -38,10 +38,10 @@ def najdluzsze(P, T):
 
 
 def domknij(T, lokalna, kl, dziel):
-    """Trójkąt z zaznaczoną krawędzią musi mieć zaznaczoną też swoją najdłuższą."""
+    """Domknięcie najdłuższej krawędzi wyłącznie w wybranych regionach."""
     najdl = kl[np.arange(len(T)), lokalna]
     while True:
-        dotknieta = np.isin(kl, dziel).any(1)
+        dotknieta = (T[:, 3] > 0) & np.isin(kl, dziel).any(1)
         nowe = np.setdiff1d(najdl[dotknieta], dziel)
         if not len(nowe):
             return dziel
@@ -166,8 +166,12 @@ def podziel(punkty, trojkaty, kroki, rzuty, limit):
 
 def bisekcja_z(T, lokalna, kl, dziel, srodek):
     """bisekcja z funkcją srodek(x, y) → indeks nowego punktu albo −1."""
-    najdl = kl[np.arange(len(T)), lokalna]
-    dzielone = np.isin(najdl, dziel)
+    zaznaczone = np.isin(kl, dziel)
+    dzielone = zaznaczone.any(1)
+    # W sąsiedniej niewybranej ścianie nie dzielimy jej najdłuższej
+    # krawędzi, jeśli nie jest współdzielona z zagęszczanym regionem.
+    lokalna = np.where(zaznaczone[np.arange(len(T)), lokalna],
+                       lokalna, zaznaczone.argmax(1))
     zostaja = T[~dzielone]
     D, lok = T[dzielone], lokalna[dzielone]
     rot = np.stack([D[np.arange(len(D)), (lok + k) % 3] for k in range(3)], 1)

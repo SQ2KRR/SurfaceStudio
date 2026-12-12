@@ -9,10 +9,10 @@ struktury mają okres będący dzielnikiem jedności.
 """
 import math as m
 
-try:
+if __package__:
     from . import wzory as w
     from .komunikaty import QT_TRANSLATE_NOOP
-except ImportError:
+else:
     import wzory as w
     from komunikaty import QT_TRANSLATE_NOOP
 

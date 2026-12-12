@@ -5,9 +5,9 @@
 Klucz to nazwa pola panelu; „pola.x”, „strefy.x” i „wymiary.x” wskazują pozycje słowników.
 Teksty źródłowe są angielskie (oznaczone dla lupdate); panel tłumaczy je przy wyświetleniu.
 """
-try:
+if __package__:
     from .komunikaty import QT_TRANSLATE_NOOP
-except ImportError:
+else:
     from komunikaty import QT_TRANSLATE_NOOP
 
 TEKSTY = {

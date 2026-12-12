@@ -4,10 +4,10 @@
 import math as m
 import heapq
 from collections import defaultdict
-try:
+if __package__:
     from . import wzory, silnik, walidacja, postep, molet_sciany, maski, rownolegle
     from .komunikaty import Blad, PrzekroczonyLimit, QT_TRANSLATE_NOOP
-except ImportError:
+else:
     import wzory, silnik, walidacja, postep, molet_sciany, maski, rownolegle
     from komunikaty import Blad, PrzekroczonyLimit, QT_TRANSLATE_NOOP
 
@@ -52,9 +52,9 @@ def najdluzsza(p,i,j,k):
     return max((klucz(a,b) for a,b in kraw((i,j,k))),key=lambda e: (norm(ode(p[e[0]],p[e[1]])),e))
 
 def domknij(p,t,dziel):
-    """Każdy trójkąt z zaznaczoną krawędzią musi mieć zaznaczoną także swoją najdłuższą krawędź."""
+    """Tylko wybrany region wymaga domknięcia najdłuższej krawędzi. Sąsiedzi dzielą wyłącznie wspólne krawędzie."""
     while True:
-        nowe={najdluzsza(p,i,j,k) for i,j,k,_ in t if any(klucz(a,b) in dziel for a,b in kraw((i,j,k)))}-dziel
+        nowe={najdluzsza(p,i,j,k) for i,j,k,w in t if w and any(klucz(a,b) in dziel for a,b in kraw((i,j,k)))}-dziel
         if not nowe: return dziel
         dziel|=nowe
 
@@ -125,8 +125,8 @@ def podziel(p,t,krok,rzuty=None,numpy=True):
     kroki=krok if isinstance(krok,dict) else defaultdict(lambda: krok)
     if numpy:
         try:
-            try: from . import podzial_np
-            except ImportError: import podzial_np
+            if __package__: from . import podzial_np
+            else: import podzial_np
         except ImportError:
             podzial_np=None
         if podzial_np is not None:
@@ -148,8 +148,12 @@ def podziel(p,t,krok,rzuty=None,numpy=True):
         s=srodki(p,t,dziel,rzuty or {})
         nt=[]; nowe=[]
         for a,b,c,w in t:
+            # Poza reliefem wystarcza lokalny podział wskazanych krawędzi.
+            # Nie propagujemy zagęszczenia przez pozostałą część bryły.
             e=najdluzsza(p,a,b,c)
-            if e not in s: nt.append((a,b,c,w)); continue
+            if e not in s:
+                e=next((klucz(x,y) for x,y in kraw((a,b,c)) if klucz(x,y) in s),None)
+            if e is None: nt.append((a,b,c,w)); continue
             while klucz(a,b)!=e: a,b,c=b,c,a   # obrót cykliczny: najdłuższa krawędź jako a–b
             for q in bisekcja(a,b,c,s): nowe.append(len(nt)); nt.append((*q,w))
         t=odwracaj(p,nt,nowe)
@@ -357,7 +361,10 @@ def dokladny_molet(pts,t,dokladne,rg,par,odl,mapy,pierwszy,info,odl_max,wszystki
         a=pierwszy[w][0]; n0=mapy[w][0](pts[a])[2]
         pts,t,nowe,opis=molet_sciany.zastap_region(pts,t,w,rg[w-1],par[w-1],odl,rzut_regionu(rg[w-1]),n0,odl_max)
         wys.update(nowe); wys.glebokosci[w]=opis['glebokosc']
-        if info is not None: info.update(opis)
+        if info is not None:
+            info.update(opis)
+            # Wartości faktyczne każdej ściany osobno (metadane dla rysunku), nie tylko ostatniej.
+            info.setdefault('molet_scian',{})[rg[w-1].get('nazwa','')]={k:opis[k] for k in ('liczba_zebow','podzialka_rzeczywista','glebokosc') if k in opis}
     if dokladne:
         brzegi={w:[(pts[a],pts[b]) for (a,b),s in (wszystkie or {}).items() if len(s)>=2 and w in s] for w in dokladne}
         srodki={}
@@ -426,7 +433,9 @@ def podziel_w_limicie(pts,t,rg,par,dokladne,rzuty):
     for proba in range(5):
         kroki=kroki_regionow(rg,par,dokladne)
         try:
-            return podziel(pts,t,kroki,rzuty)+(kroki,)
+            # Czysty Python dopisuje punkty w miejscu. Każda próba zaczyna
+            # od niezmienionej siatki, również po przekroczeniu budżetu.
+            return podziel(pts.copy(),t.copy(),kroki,rzuty)+(kroki,)
         except PrzekroczonyLimit:
             if proba==4: raise
             for w,p in enumerate(par,1):
@@ -508,7 +517,12 @@ def generuj(d,info=None):
         zadania[w].append((u,v,(v-lo)/max(1e-9,hi-lo),(u-ulo)/max(1e-9,uhi-ulo),maski_regionow.get(i)))
         indeksy[w].append(i)
     kolejnosc=list(zadania)
-    wartosci=rownolegle.wysokosci([(par[w-1],mapy[w][1],zadania[w]) for w in kolejnosc])
+    # Obraz na całą ścianę potrzebuje proporcji rozwinięcia ściany (u, v w podziałkach) — tylko w procesie roboczym.
+    def parametry_wysokosci(w):
+        p=par[w-1]
+        if p.get('wzor')!=wzory.wzory_p12.OBRAZ_SCIANA or w not in zakres_u: return p
+        return dict(p,_rozmiar_uv=(zakres_u[w][1]-zakres_u[w][0],zakres_v[w][1]-zakres_v[w][0]))
+    wartosci=rownolegle.wysokosci([(parametry_wysokosci(w),mapy[w][1],zadania[w]) for w in kolejnosc])
     for w,hs in zip(kolejnosc,wartosci):
         p=par[w-1]; pas=pasy[w]; amp=p['amplituda']*(-1 if p['kierunek']=='wklesly' else 1)
         for i,h in zip(indeksy[w],hs):

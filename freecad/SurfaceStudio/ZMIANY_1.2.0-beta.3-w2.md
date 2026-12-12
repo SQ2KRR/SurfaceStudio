@@ -1,0 +1,2 @@
+# W2 — sześć nowych wzorów
+Wariant W1 z sześcioma dodatkowymi wzorami, łącznie 161. Bez zmian kokpitu Precision 02, silników, wcześniejszych wzorów, limitu i formatów danych. Nowe funkcje okresowe, opisy PL/EN i miniatury. Pięć metod lokalnych: katalog, okresowość, zakres, szacunkowe próbkowanie, 6 płytek i 2 walce, kontrola topologii i samoprzecięć. Brak natywnej próby FreeCAD i wydruku. Wzory inspirowane geometrią, nie kopie zabytków. Zalecana podziałka próbna 7–12 mm, wysokość 0,5 mm. Wzory są reliefami, nie osobnymi elementami 3D.

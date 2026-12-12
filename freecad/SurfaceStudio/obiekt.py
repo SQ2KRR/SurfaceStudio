@@ -71,6 +71,42 @@ def opis_geometrii(powierzchnia):
     return {}
 
 
+def sciany_lokalne(ksztalt):
+    """Kopia z usuniętym sztywnym położeniem; nie zmienia źródła."""
+    try:
+        kopia = ksztalt.copy()
+        kopia.Placement = App.Placement()
+        return kopia.Faces
+    except Exception:
+        return None
+
+
+def cechy_lokalne(sciana):
+    """Cechy geometryczne, nie bajty serializacji BREP.
+    Nie są dowodem identyczności dowolnych powierzchni. Używamy ich
+    wyłącznie do jednoznacznego odnajdywania ścian w lokalnym układzie.
+    """
+    s = sciana.Surface
+    return dict(typ=type(s).__name__, pole=sciana.Area,
+                srodek=wektor(sciana.CenterOfMass),
+                geometria=opis_geometrii(s), orientacja=str(sciana.Orientation),
+                zakres=list(sciana.ParameterRange),
+                wierzcholki=sorted(wektor(v.Point) for v in sciana.Vertexes),
+                krawedzie=sorted([e.Length, *wektor(e.CenterOfMass)] for e in sciana.Edges))
+
+
+def zgodne_cechy_lokalne(a, b):
+    """Ścisła kontrola liczb, typów i liczności, bez tolerancji względnej."""
+    import math
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys()==b.keys() and all(zgodne_cechy_lokalne(a[k],b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a)==len(b) and all(zgodne_cechy_lokalne(x,y) for x,y in zip(a,b))
+    if type(a) in (float,int) and type(b) in (float,int):
+        return math.isfinite(a) and math.isfinite(b) and abs(a-b)<=1e-8
+    return type(a) is type(b) and a==b
+
+
 def podpis_sciany(sciana, ksztalt=None, nazwa=None):
     """Cechy ściany: typ, pole, środek masy, niezmienniki powierzchni i (jeśli jest) nazwa topologiczna."""
     podpis = dict(typ=type(sciana.Surface).__name__, pole=sciana.Area, srodek=wektor(sciana.CenterOfMass),
@@ -82,6 +118,13 @@ def podpis_sciany(sciana, ksztalt=None, nazwa=None):
             podpis['topo'] = topo[0] if isinstance(topo, (tuple, list)) else str(topo)
     except Exception:
         pass
+    if ksztalt is not None and nazwa:
+        try:
+            lokalne = sciany_lokalne(ksztalt)
+            if lokalne is not None:
+                podpis['cechy_lokalne_v1'] = cechy_lokalne(lokalne[int(nazwa[4:])-1])
+        except Exception:
+            pass  # starsze API: zachowaj dotychczasowe rozpoznawanie
     return podpis
 
 
@@ -140,6 +183,19 @@ def odnajdz_sciane(obj, nazwa, podpis):
     z_topo = _nazwa_topologiczna(obj.Shape, podpis)
     if z_topo is not None:
         return z_topo
+    lokalny = podpis.get('cechy_lokalne_v1')
+    if lokalny is not None:
+        lokalne = sciany_lokalne(obj.Shape)
+        if lokalne is not None:
+            try:
+                kandydaci = [i for i,f in enumerate(lokalne)
+                              if zgodne_cechy_lokalne(cechy_lokalne(f),lokalny)]
+            except Exception:
+                kandydaci = []
+            if len(kandydaci)==1:
+                return 'Face%d' % (kandydaci[0]+1)
+            if len(kandydaci)>1:
+                raise BladOdnajdywania(nazwa, QT_TRANSLATE_NOOP('SurfaceStudio', 'After the solid was changed, face {0} cannot be identified unambiguously ({1} similar). Select this face again and apply the pattern.'), nazwa, len(kandydaci))
     if numer < len(sciany) and zgodna(sciany[numer], podpis):
         return nazwa
     dokladne = [i for i, s in enumerate(sciany) if zgodna(s, podpis)]
@@ -226,7 +282,10 @@ WLASCIWOSCI = (
     ('Nieaktualny', 'App::PropertyBool', QT_TRANSLATE_NOOP('App::Property', 'The solid has changed since the last generation'), True),
     ('Status', 'App::PropertyString', QT_TRANSLATE_NOOP('App::Property', 'Last update message'), True),
     ('AutoAktualizacja', 'App::PropertyBool', QT_TRANSLATE_NOOP('App::Property', 'Recompute the relief automatically (in the background) after the solid changes'), False),
+    ('DostepDoScian', 'App::PropertyBool', 'Przepuszczaj kliknięcia do ścian bryły pod siatką reliefu', False),
     ('Aktywny', 'App::PropertyBool', QT_TRANSLATE_NOOP('App::Property', 'Show the relief instead of the source solid'), False),
+    # P12: opis dla rysunku (TechDraw Studio) — wartości zadane i zastosowane, schemat wersjonowany.
+    ('OpisPowierzchniJSON', 'App::PropertyString', QT_TRANSLATE_NOOP('App::Property', 'Surface description for drawings (JSON): requested and applied values'), True),
 )
 
 
@@ -265,13 +324,16 @@ class Relief:
     def onDocumentRestored(self, obj):
         dodaj_wlasciwosci(obj)
         self.reaguj = True
+        if getattr(App, 'GuiUp', False):
+            from .dostep import odtworz_filtr
+            odtworz_filtr(obj)
 
     def execute(self, obj):
         sprawdz_aktualnosc(obj)
 
     def onChanged(self, obj, wlasciwosc):
         # Widoczność zapisano w pliku osobno — przy odtwarzaniu właściwości jej nie przełączamy.
-        if wlasciwosc == 'Aktywny' and getattr(self, 'reaguj', False) and not odtwarzany(obj):
+        if wlasciwosc in ('Aktywny', 'DostepDoScian') and getattr(self, 'reaguj', False) and not odtwarzany(obj):
             zastosuj_aktywnosc(obj)
 
 
@@ -309,16 +371,11 @@ def _ustaw(obj, **wartosci):
 
 
 def zastosuj_aktywnosc(obj):
-    """Aktywny: widać relief, bryła ukryta; nieaktywny: odwrotnie (np. do edycji bryły)."""
-    if not getattr(App, 'GuiUp', False) or getattr(obj, 'ViewObject', None) is None:
+    """Widoczność i wybór są niezależne od siatki eksportowej."""
+    if not getattr(App, 'GuiUp', False):
         return
-    zrodlo = getattr(obj, 'Zrodlo', None)
-    try:
-        obj.ViewObject.Visibility = bool(obj.Aktywny)
-        if zrodlo is not None and getattr(zrodlo, 'ViewObject', None) is not None:
-            zrodlo.ViewObject.Visibility = not obj.Aktywny
-    except Exception:
-        pass   # widok może jeszcze nie istnieć podczas otwierania dokumentu
+    from .dostep import ustaw_widok
+    ustaw_widok(obj)
     _odswiez_ikone(obj)
 
 
@@ -366,6 +423,11 @@ class WidokReliefu:
     def attach(self, vobj):
         self.obj = vobj.Object
 
+    def updateData(self, obj, nazwa):
+        if nazwa in ('DostepDoScian', 'Zrodlo') and not odtwarzany(obj):
+            from .dostep import odtworz_filtr
+            odtworz_filtr(obj)
+
     def getIcon(self):
         obj = getattr(self, 'obj', None)
         if obj is not None and not getattr(obj, 'Aktywny', True):
@@ -381,7 +443,14 @@ class WidokReliefu:
 
     def setupContextMenu(self, vobj, menu):
         from . import surface_panel
+        from .dostep import przelacz
+        from .precision_ui import tlumacz
         obj = vobj.Object
+        opis = (tlumacz('Pokaż tylko siatkę reliefu', 'Show relief mesh only') if obj.DostepDoScian
+                else tlumacz('Udostępnij ściany bryły', 'Enable solid face selection'))
+        menu.addAction(opis).triggered.connect(lambda *_: przelacz(obj, not obj.DostepDoScian))
+        menu.addAction(tlumacz('Przelicz na końcu Body', 'Rebuild on Body tip')).triggered.connect(
+            lambda *_: surface_panel.pokaz_panel().przenies_na_koniec(obj))
         for tekst, akcja in ((translate('SurfaceStudio', 'Edit relief'), lambda: surface_panel.pokaz_panel().edytuj_relief(obj)),
                              (translate('SurfaceStudio', 'Update relief'), lambda: surface_panel.pokaz_panel().aktualizuj_relief(obj)),
                              (translate('SurfaceStudio', 'Show source solid') if obj.Aktywny else translate('SurfaceStudio', 'Show relief'), lambda: przelacz_aktywny(obj))):
